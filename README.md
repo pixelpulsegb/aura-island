@@ -1,0 +1,131 @@
+<div align="center">
+
+<img src="fastlane/metadata/android/en-US/images/featureGraphic.png" alt="Aura Island Hero Banner" width="760" />
+
+# Aura Island
+
+**Material 3 Expressive Dynamic Island for Android 12+, with 12 live card integrations, multi-activity split pill, inline quick-reply, and 14 pixel-art pet companions.**
+
+[![Android 12+](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/12)
+[![Kotlin & Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![100% Offline](https://img.shields.io/badge/Privacy-100%25%20Offline%20(No%20Internet)-4ADE80?style=flat-square)](#privacy--permissions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-D0BCFF?style=flat-square)](LICENSE)
+
+</div>
+
+---
+
+## Screenshots
+
+| Media Carousel & Charging Wave | Home & Live Status | Island Pet Studio | 12 Live Cards | Cutout Tuner |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Media Carousel and Liquid Charging Wave" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Home Dashboard and Live Island" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Island Pet Studio" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="12 Live Cards and Custom API" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Cutout Tuner and Display Profiles" width="180" /> |
+
+---
+
+## Installation
+
+- **GitHub Releases**: Download the signed `AuraIsland-v1.0.0.apk` from the **Releases** page and install on any Android 12+ (`API 31+`) device.
+- **Obtainium**: Point Obtainium at this GitHub repository URL to track and verify signed releases directly.
+- **IzzyOnDroid / F-Droid**: Ready with Fastlane metadata (`fastlane/metadata/android/en-US/`) and clean source builds (`dependenciesInfo` disabled).
+- **Build from Source**: See [Building & Running](#building--running).
+
+---
+
+## Core Features
+
+- **Material 3 Expressive Dual-Window Overlay**: Zero-flicker dual-window architecture (`CARDS_ONLY` + `PILL_ONLY`), spring-physics pill morphing (`ExpressiveMotion`), off-main `Palette` accent extraction from album art, status-bar-safe 4-icon clearance, and 5 tactile haptic patterns.
+- **12 Live Card Integrations**:
+  - **Media Player**: Play/pause, skip, live elapsed-time tracking across close/reopen, wavy squiggly seekbar, spinning vinyl art, multi-app swipeable carousel, and album-art dynamic colors.
+  - **Notifications**: Minimized/expanded modes, non-intrusive Tap-to-Reply `RemoteInput` quick-reply with predictive Back dismiss, per-app allowlist with search, silent/low-importance filtering, custom auto-collapse timer, and swipe-to-dismiss.
+  - **Clock & Timers**: Live countdown & stopwatch in both compact pill and expanded card (freezes cleanly when paused).
+  - **Turn-by-Turn Navigation**: Google Maps, Waze, OsmAnd, and HERE WeGo.
+  - **Charging & Battery**: AMOLED-safe pulsing & shimmering perimeter edge progress ring that automatically dims when full or held at an 80% charge limit, plus a live liquid-wave charging card.
+  - **Flashlight**: Torch status + Android 13+ (`API 33+`) granular brightness slider.
+  - **Progress Indication**: Downloads, app installs, uploads, and file copies.
+  - **Voice Recording**: Google Recorder / Voice Note live elapsed timer & waveform.
+  - **Sports Scorelines**: Live match scoreboards.
+- **Shizuku & Shevery Support**: Optional non-root elevated integration (`moe.shizuku.privileged.api` and `com.hamondev.shevery`) for one-tap permission setup, suppressing duplicate stock heads-up banners, and hiding status bar notification clutter.
+- **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Launch App, Lock Screen).
+- **Cutout Tuner**: Fine-tune X/Y offset, cutout width, height, and corner radius with sliders plus `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.
+
+## Upgrades Built On Top
+
+1. **Multi-Activity Split Pill**: Displays two active live activities side-by-side. Swipe horizontally across the capsule to cycle through stacked cards.
+2. **Bluetooth Earbuds Battery Popup & Quick Audio Output Switcher**: Detects Bluetooth connections, reads battery level, and provides quick route controls + system Media Switcher launch.
+3. **Smart Context Rules**: Automatically hides on screen-off, lock screen (optional), fullscreen videos, landscape mode, or games (`ApplicationInfo.CATEGORY_GAME`), respects Do Not Disturb / Focus mode, and supports **per-app custom accent colors**.
+4. **Extensible Custom Card API & Pinned Quick Notes**: Pin persistent notes directly to the island, or push and partially update live cards from Tasker, MacroDroid, Termux, or ADB.
+5. **Built-in Island Pet Companion (Optional Toggle)**:
+   - **Two Placement Modes**: **Perched on Pill** (sits, naps, snacks, juggles, strolls, bikes, or unicycles along the top edge of the Dynamic Island) or **Inside Pill** (roams freely across both wings, ducking behind the center camera lens and yielding automatically whenever another card is active).
+   - **Card Interactions & Hand-off**: Strictly one pet on screen at a time, smoothly leaping from the pill into the topmost expanded card (DJ headphones on Media, golden surfboard on the Charging wave) and returning cleanly on collapse.
+   - **14 Pixel-Art Companions & Wardrobe**: 14 unlockable 12×10 pixel species (*Mochi Cat*, *Yuzu Shiba*, *Pip Axolotl*, *Kitsune Fox*, *Boba Panda*, *Mallow Bunny*, *Pingu Penguin*, *Matcha Frog*, *Maple Red Panda*, *Biscuit Corgi*, *Nori Otter*, *Ignis Dragon*, *Hoot Owl*, and *Nova Star Slime*) plus 5 hats/accessories (*Cozy Beanie*, *Tiny Crown*, *Cool Shades*, *Aurora Halo*) rendered natively on Compose Canvas.
+   - **Step Tracking & Streaks**: Reads live steps via hardware `TYPE_STEP_COUNTER` and syncs earlier steps + 7-day streak history via native Android 14+ **Health Connect** (`READ_STEPS`), earning coins, XP, level-ups, and celebratory Island milestone popups.
+   - **Expanded Island Mini-Games**: Play **Island Jump** (tap-to-jump endless runner), interact in the **Care** playpen (*Drop Treat*, *Headpat*, *Fetch*), browse the **Step Shop**, and track **7-Day Streaks** directly inside the expanded Island.
+
+---
+
+## Public Custom Card API (Tasker / MacroDroid / Termux / ADB)
+
+Any app or automation tool can push or update live interactive cards on Aura Island via standard Android broadcasts (`CustomCardReceiver`). Enable/disable the API or set an optional secret token inside **Cards -> Extensible Custom Card API**.
+
+### Broadcast Actions
+| Action | Description |
+| --- | --- |
+| `app.auraisland.ACTION_SHOW_CARD` | Show a new live card (or replace one with the same `id`) |
+| `app.auraisland.ACTION_UPDATE_CARD` | Partially update an existing card (preserves omitted fields) |
+| `app.auraisland.ACTION_DISMISS_CARD` | Remove a card by its `id` |
+
+### Intent Extras
+| Extra Key | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | `String` | Recommended | Unique card identifier (defaults to `"default"`) |
+| `title` | `String` | Yes on `SHOW` | Main headline displayed on the card |
+| `subtitle` | `String` | No | Secondary status line |
+| `badge` | `String` | No | Compact tag badge (e.g. `"CI"`, `"HOME"`, `"3D"`) |
+| `progress` | `Int` (`0..100`) | No | Renders a live progress bar & percentage |
+| `accent_color` | `String` (`#RRGGBB`) | No | Hex accent tint (defaults to `#CE93D8`) |
+| `action_uri` | `String` | No | Optional URI opened when tapping the card action button |
+| `duration_ms` | `Long` or `Int` | No | Auto-dismiss timer in milliseconds (omit to keep persistent) |
+| `token` | `String` | If configured | Must match the optional secret token set in Aura Island |
+
+### Examples
+
+Show / update a card via ADB:
+```bash
+adb shell am broadcast -a app.auraisland.ACTION_SHOW_CARD \
+  --es id "deploy_prod" \
+  --es title "Deploying v1.0.0" \
+  --es subtitle "CI pipeline running..." \
+  --es badge "CI" \
+  --ei progress 72 \
+  --es accent_color "#CE93D8" \
+  --es action_uri "https://github.com" \
+  --el duration_ms 10000
+```
+
+Dismiss a custom card:
+```bash
+adb shell am broadcast -a app.auraisland.ACTION_DISMISS_CARD --es id "deploy_prod"
+```
+
+---
+
+## Privacy & Permissions
+
+- **100% Offline**: Aura Island does **not** request `android.permission.INTERNET`, contains zero analytics or telemetry SDKs, and sends zero data off your device.
+- **On-Device Storage**: All preferences, notification rules, Health Connect step totals, and Island Pet progress stay privately on-device in Jetpack `DataStore`.
+- **Accessibility & Notification Access**: Used strictly on-device to render the cutout overlay window, detect fullscreen/landscape state, and mirror active notifications, timers, navigation, and media controls.
+
+## Building & Running
+
+- **Requirements**: JDK 17, Android SDK 35 (`compileSdk = 35`, `targetSdk = 35`, `minSdk = 31`).
+- Run unit tests and build the release APK (`keystore.properties` is optional; builds fall back cleanly to debug signing when absent):
+  ```bash
+  ./gradlew :app:testDebugUnitTest :app:assembleRelease
+  ```
+- On your device (Android 12+), open **Aura Island**, try the built-in **Interactive Test Playground** and **Island Pet Studio** immediately, then grant **Accessibility Overlay**, **Notification Access**, and (optionally) **Health Connect Steps** / **Physical Activity** from the Home checklist to run system-wide over your camera cutout.
+
+## Contributing & License
+
+- Contributions, bug reports, and new open-source pixel pets are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Released under the [MIT License](LICENSE).

@@ -1,0 +1,30 @@
+Aura Island brings a Material 3 Expressive Dynamic Island to Android 12+ with zero-flicker dual-window physics, dynamic album-art colors, status-bar-safe clearance, and optional pixel-art pet companions.
+
+Core Features:
+- Material 3 Expressive Dual-Window Overlay: Zero-flicker dual-window architecture with spring-physics pill morphing, dynamic Palette accent extraction from album art, status-bar-safe 4-icon clearance, and 5 tactile haptic patterns.
+- 12 Live Card Integrations:
+  * Media Player with squiggly seekbar, spinning vinyl art, multi-app swipe carousel, and audio output switcher
+  * Notifications with minimized/expanded modes, inline RemoteInput quick-reply, per-app allowlist with search, silent filtering, custom auto-collapse timer, and swipe-to-dismiss
+  * Clock timers and live stopwatch
+  * Turn-by-turn navigation (Google Maps & Waze)
+  * AMOLED-safe pulsing and shimmering charging ring around the pill (automatically dims to an overnight breath when full or at an 80% charge limit) plus a liquid-wave charging card
+  * Flashlight status and API 33+ brightness slider
+  * Download, app install, upload, and file copy progress bars
+  * Voice recorder elapsed timer and waveform
+  * Live sports scorelines
+  * Bluetooth earbuds battery popup and quick audio route switching
+  * Pinned persistent quick notes
+  * Extensible Custom Card API for Tasker, MacroDroid, Termux, and ADB
+- Multi-Activity Split Pill: Displays two live activities side-by-side; swipe horizontally across the pill to cycle through stacked cards.
+- Smart Context Rules & Cutout Tuner: Auto-hides in fullscreen video, landscape orientation, games, or Do Not Disturb. Tune X/Y offset, width, height, and corner radius with 1dp precision or one-tap Auto-Detect Display Cutout.
+- Shizuku & Shevery Integration: Optional non-root elevated support for one-tap permission setup and suppressing duplicate stock heads-up banners.
+
+Optional Island Pet Companion Add-On:
+- Two placement modes: Perched on Pill (sits, naps, snacks, juggles, strolls, bikes, or unicycles along the top edge) or Inside Pill (roams both wings and ducks behind the camera lens).
+- Strictly one pet on screen at a time, leaping smoothly into the topmost expanded card (DJ headphones on Media, golden surfboard on the Charging wave) and returning cleanly on collapse.
+- 14 unlockable 12x10 pixel species: Mochi Cat, Yuzu Shiba, Pip Axolotl, Kitsune Fox, Boba Panda, Mallow Bunny, Pingu Penguin, Matcha Frog, Maple Red Panda, Biscuit Corgi, Nori Otter, Ignis Dragon, Hoot Owl, and Nova Star Slime, plus hats and accessories.
+- Step tracking via hardware sensor and Android Health Connect (READ_STEPS), 7-day streaks, Care playpen, Step Shop, and Island Jump mini-game.
+
+100% Offline & Private:
+- Requests zero INTERNET permission, contains zero trackers or analytics, and keeps all preferences and pet progress locally on your device.
+- Open source under the MIT License.

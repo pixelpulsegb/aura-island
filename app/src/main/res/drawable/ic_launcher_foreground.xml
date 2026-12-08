@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Main Expressive Island capsule -->
+    <path
+        android:fillColor="#D0BCFF"
+        android:pathData="M24,42 L68,42 A12,12 0 0 1 68,66 L24,66 A12,12 0 0 1 24,42 Z" />
+    <!-- Secondary split-activity bubble -->
+    <path
+        android:fillColor="#EFB8C8"
+        android:pathData="M82,54 m-9,0 a9,9 0 1,1 18,0 a9,9 0 1,1 -18,0" />
+    <!-- Camera lens dot -->
+    <path
+        android:fillColor="#1C1B1F"
+        android:pathData="M34,54 m-5,0 a5,5 0 1,1 10,0 a5,5 0 1,1 -10,0" />
+    <!-- Waveform indicator bars -->
+    <path
+        android:fillColor="#381E72"
+        android:pathData="M48,50 h3 v8 h-3 z M54,47 h3 v14 h-3 z M60,51 h3 v6 h-3 z" />
+</vector>
