@@ -526,23 +526,6 @@ fun HomeDashboardTab(
                     AssistChip(
                         onClick = {
                             app.stateEngine.upsertActivity(
-                                IslandActivity.Sports(
-                                    id = "demo_sports",
-                                    homeTeam = "GSW",
-                                    awayTeam = "LAL",
-                                    homeScore = "108",
-                                    awayScore = "104",
-                                    statusText = "Q4 • 02:14 remaining",
-                                    league = "NBA Live"
-                                )
-                            )
-                        },
-                        label = { Text("Live Sports") }
-                    )
-
-                    AssistChip(
-                        onClick = {
-                            app.stateEngine.upsertActivity(
                                 IslandActivity.CustomCard(
                                     id = "custom_demo",
                                     title = "CI Pipeline Passing",
@@ -1646,17 +1629,6 @@ private fun previewCardType(app: AuraIslandApp, type: CardType) {
             IslandActivity.Recorder(
                 title = "Voice Memo",
                 startedAtMillis = System.currentTimeMillis() - 42_000L
-            )
-        )
-        CardType.SPORTS -> engine.upsertActivity(
-            IslandActivity.Sports(
-                id = "preview_sports",
-                homeTeam = "ARS",
-                awayTeam = "LIV",
-                homeScore = "2",
-                awayScore = "1",
-                statusText = "78' • 2nd Half",
-                league = "Premier League"
             )
         )
         CardType.CUSTOM_CARD -> engine.upsertActivity(

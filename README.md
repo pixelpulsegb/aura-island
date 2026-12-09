@@ -4,7 +4,7 @@
 
 # Aura Island
 
-**Material 3 Expressive Dynamic Island for Android 12+, with 12 live card integrations, multi-activity split pill, inline quick-reply, and 14 pixel-art pet companions.**
+**Material 3 Expressive Dynamic Island for Android 12+, with 11 live card integrations, multi-activity split pill, inline quick-reply, and 14 pixel-art pet companions.**
 
 [![Android 12+](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/12)
 [![Kotlin & Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -20,9 +20,9 @@
 
 ## Screenshots
 
-| Media Carousel & Charging Wave | Home & Live Status | Island Pet Studio | 12 Live Cards | Cutout Tuner |
+| Media Carousel & Charging Wave | Home & Live Status | Island Pet Studio | 11 Live Cards | Cutout Tuner |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Media Carousel and Liquid Charging Wave" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Home Dashboard and Live Island" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Island Pet Studio" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="12 Live Cards and Custom API" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Cutout Tuner and Display Profiles" width="180" /> |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Media Carousel and Liquid Charging Wave" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Home Dashboard and Live Island" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Island Pet Studio" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="11 Live Cards and Custom API" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Cutout Tuner and Display Profiles" width="180" /> |
 
 ---
 
@@ -38,7 +38,7 @@
 ## Core Features
 
 - **Material 3 Expressive Dual-Window Overlay**: Zero-flicker dual-window architecture (`CARDS_ONLY` + `PILL_ONLY`), spring-physics pill morphing (`ExpressiveMotion`), off-main `Palette` accent extraction from album art, status-bar-safe 4-icon clearance, and 5 tactile haptic patterns.
-- **12 Live Card Integrations**:
+- **11 Live Card Integrations**:
   - **Media Player**: Play/pause, skip, live elapsed-time tracking across close/reopen, wavy squiggly seekbar, spinning vinyl art, multi-app swipeable carousel, and album-art dynamic colors.
   - **Notifications**: Minimized/expanded modes, non-intrusive Tap-to-Reply `RemoteInput` quick-reply with predictive Back dismiss, per-app allowlist with search, silent/low-importance filtering, custom auto-collapse timer, and swipe-to-dismiss.
   - **Clock & Timers**: Live countdown & stopwatch in both compact pill and expanded card (freezes cleanly when paused).
@@ -47,7 +47,6 @@
   - **Flashlight**: Torch status + Android 13+ (`API 33+`) granular brightness slider.
   - **Progress Indication**: Downloads, app installs, uploads, and file copies.
   - **Voice Recording**: Google Recorder / Voice Note live elapsed timer & waveform.
-  - **Sports Scorelines**: Live match scoreboards.
 - **Shizuku & Shevery Support**: Optional non-root elevated integration (`moe.shizuku.privileged.api` and `com.hamondev.shevery`) for one-tap permission setup, suppressing duplicate stock heads-up banners, and hiding status bar notification clutter.
 - **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Launch App, Lock Screen).
 - **Cutout Tuner**: Fine-tune X/Y offset, cutout width, height, and corner radius with sliders plus `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.

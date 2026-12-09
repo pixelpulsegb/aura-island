@@ -1,6 +1,6 @@
 Initial open-source v1.0.0 release:
 - Material 3 Expressive dual-window Dynamic Island overlay for Android 12+
-- 12 live card integrations with multi-activity split pill & inline quick reply
+- 11 live card integrations with multi-activity split pill & inline quick reply
 - AMOLED-safe pulsing charging ring with automatic dimming at full / 80% charge limit
 - Optional Island Pet add-on with 14 pixel companions, Health Connect steps, and mini-games
 - Cutout Tuner, smart context rules, Shizuku/Shevery support, and Custom Card API

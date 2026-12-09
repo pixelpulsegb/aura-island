@@ -49,8 +49,6 @@ object NotificationParsers {
         "com.android.soundrecorder"
     )
 
-    private val sportsScoreRegex = Regex("""\b([A-Z]{2,4})\s+(\d{1,3})\s*[-–:]\s*(\d{1,3})\s+([A-Z]{2,4})\b""")
-
     fun parse(snapshot: RawNotificationSnapshot): IslandActivity? {
         val pkg = snapshot.packageName
         val combined = "${snapshot.title} ${snapshot.text} ${snapshot.subText}".lowercase()
@@ -107,22 +105,7 @@ object NotificationParsers {
             )
         }
 
-        // 5. Live Sports Scoreline (Google Sports / score pattern)
-        val scoreMatch = sportsScoreRegex.find("${snapshot.title} ${snapshot.text}")
-        if (scoreMatch != null && (pkg == "com.google.android.googlequicksearchbox" || snapshot.isOngoing)) {
-            return IslandActivity.Sports(
-                id = "sports_${snapshot.key}",
-                homeTeam = scoreMatch.groupValues[1],
-                homeScore = scoreMatch.groupValues[2],
-                awayScore = scoreMatch.groupValues[3],
-                awayTeam = scoreMatch.groupValues[4],
-                statusText = snapshot.subText.ifBlank { snapshot.text.take(28) },
-                league = snapshot.appName,
-                timestampMillis = snapshot.nowMillis
-            )
-        }
-
-        // 6. Progress Indication (Downloads, Installations, Uploads, Copying)
+        // 5. Progress Indication (Downloads, Installations, Uploads, Copying)
         val looksCancelled = !snapshot.isOngoing && (
             "cancel" in combined || "aborted" in combined
             )

@@ -68,7 +68,7 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- Notification Listener Service for notifications, media, timers, navigation, progress, sports & quick reply -->
+        <!-- Notification Listener Service for notifications, media, timers, navigation, progress & quick reply -->
         <service
             android:name=".service.IslandNotificationListenerService"
             android:exported="false"

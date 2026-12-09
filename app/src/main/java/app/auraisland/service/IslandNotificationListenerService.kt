@@ -327,7 +327,6 @@ class IslandNotificationListenerService : NotificationListenerService() {
         engine.removeActivity("progress_$key")
         engine.removeActivity("notif_$key")
         engine.removeActivity("timer_$key")
-        engine.removeActivity("sports_$key")
     }
 
     private fun reconcileStaleProgressActivities() {

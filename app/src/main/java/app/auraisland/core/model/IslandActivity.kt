@@ -16,7 +16,6 @@ enum class CardType(
     PROGRESS("Live Progress", "Downloads, app installs, uploads & file transfers"),
     FLASHLIGHT("Flashlight", "Torch status with granular brightness slider"),
     RECORDER("Voice Recorder", "Active voice recording indicator & duration"),
-    SPORTS("Sports Scores", "Live match scorelines from Google Sports"),
     CUSTOM_CARD("Custom API Cards", "Tasker / Intent / webhook-driven live cards"),
     PINNED_NOTE("Pinned Quick Note", "Keep a quick reminder or clipboard snippet pinned"),
     ISLAND_PET("Island Pet", "Pixel companion, step counter rewards & mini-games");
@@ -237,22 +236,6 @@ sealed interface IslandActivity {
         override val timestampMillis: Long = System.currentTimeMillis()
     ) : IslandActivity {
         override val cardType: CardType = CardType.RECORDER
-        override val isTransient: Boolean = false
-        override val autoDismissMillis: Long? = null
-    }
-
-    data class Sports(
-        override val id: String,
-        val homeTeam: String,
-        val awayTeam: String,
-        val homeScore: String,
-        val awayScore: String,
-        val statusText: String,
-        val league: String = "",
-        override val accentColorArgb: Long? = 0xFF81C784,
-        override val timestampMillis: Long = System.currentTimeMillis()
-    ) : IslandActivity {
-        override val cardType: CardType = CardType.SPORTS
         override val isTransient: Boolean = false
         override val autoDismissMillis: Long? = null
     }

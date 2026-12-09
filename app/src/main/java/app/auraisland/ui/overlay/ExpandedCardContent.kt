@@ -434,7 +434,6 @@ fun FloatingPopOutCard(
                     is IslandActivity.Progress -> ProgressExpandedCard(activity, accentColor, stateEngine, actionBus)
                     is IslandActivity.Flashlight -> FlashlightExpandedCard(activity, accentColor, actionBus)
                     is IslandActivity.Recorder -> RecorderExpandedCard(activity, accentColor)
-                    is IslandActivity.Sports -> SportsExpandedCard(activity, accentColor)
                     is IslandActivity.CustomCard -> CustomExpandedCard(activity, accentColor, stateEngine, actionBus)
                     is IslandActivity.PinnedNote -> PinnedNoteExpandedCard(activity, accentColor, stateEngine)
                     is IslandActivity.QuickControl -> QuickControlExpandedCard(activity, accentColor, actionBus)
@@ -1597,42 +1596,6 @@ private fun RecorderExpandedCard(
             }
         }
         ExpressiveWaveformBars(color = Color.White, animate = !recorder.isPaused)
-    }
-}
-
-@Composable
-private fun SportsExpandedCard(
-    sports: IslandActivity.Sports,
-    accentColor: Color
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (sports.league.isNotBlank()) {
-            Text(sports.league, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(sports.homeTeam, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Surface(color = Color.White.copy(alpha = 0.16f), shape = RoundedCornerShape(16.dp)) {
-                Text(
-                    text = "${sports.homeScore}  –  ${sports.awayScore}",
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                )
-            }
-            Text(sports.awayTeam, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-        }
-        if (sports.statusText.isNotBlank()) {
-            Text(sports.statusText, color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp)
-        }
     }
 }
 

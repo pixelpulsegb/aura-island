@@ -76,25 +76,6 @@ class NotificationParsersTest {
         assertTrue(completed is IslandActivity.Notification)
     }
 
-    @Test
-    fun parsesGoogleSportsScoreline() {
-        val result = NotificationParsers.parse(
-            baseSnapshot(
-                packageName = "com.google.android.googlequicksearchbox",
-                appName = "Google Sports",
-                title = "LAL 104 - 98 BOS",
-                text = "4th Qtr • 1:22",
-                isOngoing = true
-            )
-        )
-        assertTrue(result is IslandActivity.Sports)
-        val sports = result as IslandActivity.Sports
-        assertEquals("LAL", sports.homeTeam)
-        assertEquals("104", sports.homeScore)
-        assertEquals("98", sports.awayScore)
-        assertEquals("BOS", sports.awayTeam)
-    }
-
     private fun baseSnapshot(
         key: String = "0|pkg|1|null|1000",
         packageName: String = "com.example.app",

@@ -59,7 +59,6 @@ import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.SportsScore
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -940,14 +939,6 @@ private fun CompactTrailingTelemetry(
                 fontWeight = FontWeight.Bold
             )
         }
-        is IslandActivity.Sports -> {
-            Text(
-                text = "${activity.homeScore}-${activity.awayScore}",
-                color = accentColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
         is IslandActivity.Navigation -> {
             Text(
                 text = activity.distanceText,
@@ -1154,7 +1145,6 @@ fun iconForActivity(activity: IslandActivity): ImageVector = when (activity) {
     is IslandActivity.Progress -> Icons.Rounded.Download
     is IslandActivity.Flashlight -> Icons.Rounded.FlashlightOn
     is IslandActivity.Recorder -> Icons.Rounded.Mic
-    is IslandActivity.Sports -> Icons.Rounded.SportsScore
     is IslandActivity.CustomCard -> Icons.Rounded.Extension
     is IslandActivity.PinnedNote -> Icons.Rounded.PushPin
     is IslandActivity.QuickControl -> Icons.Rounded.Tune

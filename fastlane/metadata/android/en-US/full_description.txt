@@ -2,7 +2,7 @@ Aura Island brings a Material 3 Expressive Dynamic Island to Android 12+ with ze
 
 Core Features:
 - Material 3 Expressive Dual-Window Overlay: Zero-flicker dual-window architecture with spring-physics pill morphing, dynamic Palette accent extraction from album art, status-bar-safe 4-icon clearance, and 5 tactile haptic patterns.
-- 12 Live Card Integrations:
+- 11 Live Card Integrations:
   * Media Player with squiggly seekbar, spinning vinyl art, multi-app swipe carousel, and audio output switcher
   * Notifications with minimized/expanded modes, inline RemoteInput quick-reply, per-app allowlist with search, silent filtering, custom auto-collapse timer, and swipe-to-dismiss
   * Clock timers and live stopwatch
@@ -11,7 +11,6 @@ Core Features:
   * Flashlight status and API 33+ brightness slider
   * Download, app install, upload, and file copy progress bars
   * Voice recorder elapsed timer and waveform
-  * Live sports scorelines
   * Bluetooth earbuds battery popup and quick audio route switching
   * Pinned persistent quick notes
   * Extensible Custom Card API for Tasker, MacroDroid, Termux, and ADB
