@@ -28,3 +28,6 @@ Optional Island Pet Companion Add-On:
 100% Offline & Private:
 - Requests zero INTERNET permission, contains zero trackers or analytics, and keeps all preferences and pet progress locally on your device.
 - Open source under the MIT License.
+
+Disclaimer:
+- Shamelessly built completely with AI — created from an idea with zero prior coding experience. Code reviews, bug reports, and contributions are very welcome!

@@ -15,6 +15,9 @@
 
 ---
 
+> [!NOTE]
+> **Shamelessly built completely with AI** — I had the idea and guided the design, features, and testing, with zero prior coding experience. Bug reports, code reviews, and PRs from Android devs are very welcome!
+
 ## Screenshots
 
 | Media Carousel & Charging Wave | Home & Live Status | Island Pet Studio | 12 Live Cards | Cutout Tuner |
