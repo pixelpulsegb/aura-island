@@ -1,0 +1,4 @@
+v1.0.1 bug-fix release:
+- Fix Android 14-17 Health Connect manifest compliance (move VIEW_PERMISSION_USAGE to START_VIEW_PERMISSION_USAGE activity-alias)
+- Remove unused SYSTEM_ALERT_WINDOW ("Display over other apps") permission
+- Add in-app Restricted Settings unlock guide with one-tap Open App Info button for sideloaded GitHub / GrapheneOS installs

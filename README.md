@@ -28,7 +28,8 @@
 
 ## Installation
 
-- **GitHub Releases**: Download the signed `AuraIsland-v1.0.0.apk` from the **Releases** page and install on any Android 12+ (`API 31+`) device.
+- **GitHub Releases**: Download the latest signed `AuraIsland-v*.apk` from the **Releases** page and install on any Android 12+ (`API 31+`) device.
+  - **Android 13+ / GrapheneOS Sideload Tip**: If **Accessibility Overlay** or **Notification Access** is greyed out (*"Controlled by Restricted Setting"*), tap a blocked toggle once, open **Settings -> Apps -> Aura Island -> ⋮ (top right, or bottom of App Info on GrapheneOS) -> Allow restricted settings**, then return to Aura Island and enable both toggles.
 - **Obtainium**: Point Obtainium at this GitHub repository URL to track and verify signed releases directly.
 - **IzzyOnDroid / F-Droid**: Ready with Fastlane metadata (`fastlane/metadata/android/en-US/`) and clean source builds (`dependenciesInfo` disabled).
 - **Build from Source**: See [Building & Running](#building--running).

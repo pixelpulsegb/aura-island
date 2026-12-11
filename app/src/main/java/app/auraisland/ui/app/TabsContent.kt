@@ -1,5 +1,6 @@
 package app.auraisland.ui.app
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -236,6 +237,38 @@ fun HomeDashboardTab(
 
                 AnimatedVisibility(visible = permissionsExpanded) {
                     Column(modifier = Modifier.padding(top = 10.dp)) {
+                        if (!permissionStatus.coreReady && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                                )
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = "Sideloaded APK? Restricted Settings",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "If Accessibility or Notification access is greyed out, tap a blocked toggle once, then open App Info → ⋮ menu (or bottom on GrapheneOS) → Allow restricted settings.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.88f)
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = { PermissionHelper.openAppInfoSettings(context) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Open App Info", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+                        }
                         PermissionRow(
                             title = "Accessibility Overlay",
                             subtitle = "Draws around the camera cutout & detects fullscreen/games",
