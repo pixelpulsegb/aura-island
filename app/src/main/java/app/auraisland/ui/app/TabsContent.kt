@@ -1136,15 +1136,20 @@ fun NotificationsAndRulesTab(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Inactive paused media auto-hide",
+                    "Auto-hide paused media after",
                     style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    "How long a paused player stays in the island. Pick Never to keep paused music pinned until you dismiss it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    listOf(10 to "10s", 30 to "30s", 60 to "60s", 0 to "Never").forEach { (sec, label) ->
+                    listOf(10 to "10s", 30 to "30s", 60 to "60s", 300 to "5m", 0 to "Never").forEach { (sec, label) ->
                         val isSelected = settings.pausedMediaDismissSec == sec
                         FilterChip(
                             selected = isSelected,
@@ -1948,6 +1953,11 @@ fun CutoutTunerTab(
                             s.withUpdatedProfile(selectedMode) { it.copy(showWhenIdle = showIdle) }
                         }
                     }
+                )
+                Text(
+                    "Keeps an empty pill around the camera cutout when idle. To keep paused music visible, set Auto-hide paused media to Never in Cards → Rules.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

@@ -557,4 +557,42 @@ class IslandStateEngineTest {
         runCurrent()
         assertTrue(engine.uiState.value.chargingState.showChargingCard)
     }
+
+    @Test
+    fun updatingPausedMediaAutoHideUpdatesActivePausedTimerImmediately() = runTest {
+        val engine = IslandStateEngine(backgroundScope)
+        engine.updateSettings(IslandSettings(pausedMediaDismissSec = 30))
+
+        engine.upsertActivity(
+            IslandActivity.Media(
+                id = "media_com.spotify.music",
+                packageName = "com.spotify.music",
+                title = "Midnight City",
+                artist = "M83",
+                isPlaying = false
+            )
+        )
+        runCurrent()
+        assertEquals(IslandVisualState.COMPACT, engine.uiState.value.visualState)
+
+        // Switching to Never before the 30s timer expires keeps paused media pinned indefinitely
+        advanceTimeBy(15_000L)
+        engine.updateSettings(IslandSettings(pausedMediaDismissSec = 0))
+        advanceTimeBy(60_000L)
+        runCurrent()
+        assertEquals(IslandVisualState.COMPACT, engine.uiState.value.visualState)
+        assertNotNull(engine.uiState.value.primaryActivity)
+
+        // Switching to 5m (300s) starts a fresh 300s countdown on the active paused card
+        engine.updateSettings(IslandSettings(pausedMediaDismissSec = 300))
+        advanceTimeBy(60_000L)
+        runCurrent()
+        assertEquals(IslandVisualState.COMPACT, engine.uiState.value.visualState)
+        assertNotNull(engine.uiState.value.primaryActivity)
+
+        advanceTimeBy(245_000L)
+        runCurrent()
+        assertEquals(IslandVisualState.IDLE, engine.uiState.value.visualState)
+        assertNull(engine.uiState.value.primaryActivity)
+    }
 }

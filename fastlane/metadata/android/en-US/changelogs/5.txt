@@ -1,4 +1,4 @@
-- Streamlined 4-tab layout: Home, Look, Cards (Integrations / Rules / Gestures), and Pets as a top-level tab
-- Guided 3-Step Setup on Home that auto-collapses once core permissions are granted, with a collapsible drawer for optional permissions & Shizuku
-- Custom Pill Outline Color (Dynamic Accent, 6 curated color swatches, Charging Only, or Stealth Off) with adjustable 1dp / 1.5dp / 2dp stroke width
-- Offline SHA-256 Secret Code redemption card ready in Pet Studio
+- 4-tab layout (Home, Look, Cards, Pets) with guided 3-step setup & Light Top Bar cutout calibration
+- Cozy Pet Room (gentle never-dies care loop & floor toys), Pixel/Real smooth vector toggle, 12 accessories & 3 mini-games
+- 3-mode Pill Outline (Charging Only, Dynamic Accent, Custom Color), dismissible Done Charging card
+- Fixed Stopwatch Pause sync (freezes at exact time) and clearer Auto-hide paused media (10s/30s/60s/5m/Never)

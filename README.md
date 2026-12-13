@@ -4,7 +4,7 @@
 
 # Aura Island
 
-**Material 3 Expressive Dynamic Island for Android 12+, with 11 live card integrations, multi-activity split pill, inline quick-reply, and 14 pixel-art pet companions.**
+**Material 3 Expressive Dynamic Island for Android 12+, with 11 live card integrations, multi-activity split pill, inline quick-reply, and 14 pixel & smooth-vector pet companions.**
 
 [![Android 12+](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/12)
 [![Kotlin & Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -42,15 +42,15 @@
 - **11 Live Card Integrations**:
   - **Media Player**: Play/pause, skip, live elapsed-time tracking across close/reopen, wavy squiggly seekbar, spinning vinyl art, multi-app swipeable carousel, and album-art dynamic colors.
   - **Notifications**: Minimized/expanded modes, non-intrusive Tap-to-Reply `RemoteInput` quick-reply with predictive Back dismiss, per-app allowlist with search, silent/low-importance filtering, custom auto-collapse timer, and swipe-to-dismiss.
-  - **Clock & Timers**: Live countdown & stopwatch in both compact pill and expanded card (freezes cleanly when paused).
+  - **Clock & Timers**: Live countdown & stopwatch in both compact pill and expanded card (syncs paused state cleanly without resetting).
   - **Turn-by-Turn Navigation**: Google Maps, Waze, OsmAnd, and HERE WeGo.
-  - **Charging & Battery**: AMOLED-safe pulsing & shimmering perimeter edge progress ring that automatically dims when full or held at an 80% charge limit, plus a live liquid-wave charging card.
+  - **Charging & Battery**: AMOLED-safe pulsing & shimmering perimeter edge progress ring that automatically dims when full or held at an 80% charge limit, plus a live liquid-wave charging card and dismissible **Done Charging** status until unplugged.
   - **Flashlight**: Torch status + Android 13+ (`API 33+`) granular brightness slider.
   - **Progress Indication**: Downloads, app installs, uploads, and file copies.
   - **Voice Recording**: Google Recorder / Voice Note live elapsed timer & waveform.
 - **Shizuku & Shevery Support**: Optional non-root elevated integration (`moe.shizuku.privileged.api` and `com.hamondev.shevery`) inside the **Guided 3-Step Setup** drawer for one-tap permission setup, suppressing duplicate stock heads-up banners, and hiding status bar notification clutter.
-- **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Open Active App, Launch Selected App, Lock Screen) inside the unified **Cards** hub (`Integrations | Rules | Gestures`).
-- **Look & Cutout Tuner**: Customize your **Pill Outline Color** (*Charging Only*, *Dynamic Accent*, *Custom Color* with 6 curated swatches + `1dp`/`1.5dp`/`2dp` thickness, or stealth *Off*), pure-black OLED mode, burn-in protection, fine-tune X/Y offset, cutout width, height, and corner radius with `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.
+- **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Open Active App, Launch Selected App, Lock Screen) plus **Auto-hide paused media after** (`10s` / `30s` / `60s` / `5m` / `Never`) inside the unified **Cards** hub (`Integrations | Rules | Gestures`).
+- **Look & Cutout Tuner**: Customize your **Pill Outline Color** (*Charging Only*, *Dynamic Accent*, *Off*, with curated swatches & `1dp`/`1.5dp`/`2dp` thickness), pure-black OLED mode, burn-in protection, **Light Top Bar** cutout calibration guide, fine-tune X/Y offset, cutout width, height, and corner radius with `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.
 
 ## Upgrades Built On Top
 
@@ -59,11 +59,11 @@
 3. **Smart Context Rules**: Automatically hides on screen-off, lock screen (optional), fullscreen videos, landscape mode, or games (`ApplicationInfo.CATEGORY_GAME`), respects Do Not Disturb / Focus mode, and supports **per-app custom accent colors**.
 4. **Extensible Custom Card API & Pinned Quick Notes**: Pin persistent notes directly to the island, or push and partially update live cards from Tasker, MacroDroid, Termux, or ADB.
 5. **Built-in Island Pet Companion (Optional Toggle)**:
-   - **Two Placement Modes**: **Perched on Pill** (sits, naps, snacks, juggles, strolls, bikes, or unicycles along the top edge of the Dynamic Island) or **Inside Pill** (roams freely across both wings, ducking behind the center camera lens and yielding automatically whenever another card is active).
+   - **Two Placement Modes & Visual Styles**: **Perched on Pill** or **Inside Pill**, with a **Pixel / Real** toggle switching every companion between 12x10 crisp pixel sprites and smooth illustrated vector art.
    - **Card Interactions & Hand-off**: Strictly one pet on screen at a time, smoothly leaping from the pill into the topmost expanded card (DJ headphones on Media, golden surfboard on the Charging wave) and returning cleanly on collapse.
-   - **14 Pixel-Art Companions & Wardrobe**: 14 unlockable 12×10 pixel species (*Mochi Cat*, *Yuzu Shiba*, *Pip Axolotl*, *Kitsune Fox*, *Boba Panda*, *Mallow Bunny*, *Pingu Penguin*, *Matcha Frog*, *Maple Red Panda*, *Biscuit Corgi*, *Nori Otter*, *Ignis Dragon*, *Hoot Owl*, and *Nova Star Slime*) plus 5 hats/accessories (*Cozy Beanie*, *Tiny Crown*, *Cool Shades*, *Aurora Halo*) rendered natively on Compose Canvas.
+   - **14 Companions & 12 Accessories**: 14 unlockable species (*Mochi Cat*, *Yuzu Shiba*, *Pip Axolotl*, *Kitsune Fox*, *Boba Panda*, *Mallow Bunny*, *Pingu Penguin*, *Matcha Frog*, *Maple Red Panda*, *Biscuit Corgi*, *Nori Otter*, *Ignis Dragon*, *Hoot Owl*, and *Nova Star Slime*) plus 12 hats & accessories (*Cozy Beanie*, *Tiny Crown*, *Cool Shades*, *Aurora Halo*, *Party Hat*, *Bow Tie*, *Chef Hat*, *Cozy Scarf*, *Flower Crown*, *Pirate Patch*, *Wizard Hat*, *Headphones*) rendered natively on Compose Canvas.
    - **Step Tracking & Streaks**: Reads live steps via hardware `TYPE_STEP_COUNTER` and syncs earlier steps + 7-day streak history via native Android 14+ **Health Connect** (`READ_STEPS`), earning coins, XP, level-ups, and celebratory Island milestone popups.
-   - **Expanded Island Mini-Games**: Play **Island Jump** (tap-to-jump endless runner), interact in the **Care** playpen (*Drop Treat*, *Headpat*, *Fetch*), browse the **Step Shop**, and track **7-Day Streaks** directly inside the expanded Island.
+   - **Cozy Pet Room & 3 Mini-Games**: Care for your pet in the **Cozy Pet Room** (gentle never-dies *Feed*, *Pet*, *Play/Wake*, *Clean*, *Sleep* loop with bouncing floor toys) and play 3 built-in mini-games (**Island Jump**, **Treat Catch**, **Star Tap**) directly inside the Pop-Out Pet Hub or Pet Studio.
 
 ---
 

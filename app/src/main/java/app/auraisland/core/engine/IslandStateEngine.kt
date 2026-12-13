@@ -161,7 +161,20 @@ class IslandStateEngine(
     }
 
     fun updateSettings(newSettings: IslandSettings) {
+        val prevPausedDismissSec = _settings.value.pausedMediaDismissSec
         _settings.value = newSettings
+        if (prevPausedDismissSec != newSettings.pausedMediaDismissSec) {
+            _activities.value.values
+                .filterIsInstance<IslandActivity.Media>()
+                .filter { !it.isPlaying }
+                .forEach { media ->
+                    if (newSettings.pausedMediaDismissSec <= 0) {
+                        dismissJobs.remove(media.id)?.cancel()
+                    } else {
+                        scheduleDismiss(media.id, newSettings.pausedMediaDismissSec * 1000L)
+                    }
+                }
+        }
         if (newSettings.pinnedNoteVisible && newSettings.pinnedNoteText.isNotBlank()) {
             upsertActivity(IslandActivity.PinnedNote(text = newSettings.pinnedNoteText))
         } else {
