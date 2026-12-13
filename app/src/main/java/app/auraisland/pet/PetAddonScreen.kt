@@ -35,7 +35,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,9 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.auraisland.AuraIslandApp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * Compact featured Add-on card shown on Aura Island's Home dashboard.
@@ -230,9 +225,6 @@ fun PetStudioScreen(
     showBackButton: Boolean = true
 ) {
     val petState by app.petEngine.state.collectAsStateWithLifecycle()
-    val islandUiState by app.stateEngine.uiState.collectAsStateWithLifecycle()
-    val settings = islandUiState.settings
-    val scope = rememberCoroutineScope()
     val accent = Color(petState.activeSpecies.accentArgb)
     val accentText = accessiblePetTextColor(petState.activeSpecies)
     val successGreen = petAccessibleSuccessColor()
@@ -411,10 +403,10 @@ fun PetStudioScreen(
             }
         }
 
-        // Placement Mode & Easy Island Size Card
+        // Pet Placement Card (Inside vs On Top of Pill)
         item {
             StudioCard {
-                Text("Island Placement & Pill Size", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Pet Placement", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PetPlacementMode.entries.forEach { mode ->
@@ -452,64 +444,6 @@ fun PetStudioScreen(
                         }
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
-                Text("Quick Pill Size (Status-Bar Safe)", style = MaterialTheme.typography.labelLarge)
-                Text(
-                    text = "Give your pet extra roaming room while staying clear of Android notification & signal icons.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(6.dp))
-                val sizePresets = listOf(
-                    Triple("Compact", 0f, 0f),
-                    Triple("Medium", 14f, 2f),
-                    Triple("Wide", 28f, 4f),
-                    Triple("Max Safe", 44f, 6f)
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    sizePresets.forEach { (label, wBoost, hBoost) ->
-                        val selected = abs(settings.pillWidthBoostDp - wBoost) < 2f &&
-                            abs(settings.pillHeightBoostDp - hBoost) < 1.5f
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                scope.launch {
-                                    app.settingsRepository.update {
-                                        it.copy(
-                                            pillWidthBoostDp = wBoost,
-                                            pillHeightBoostDp = hBoost
-                                        )
-                                    }
-                                }
-                            },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Extra Width", style = MaterialTheme.typography.labelMedium)
-                    Text("+${settings.pillWidthBoostDp.roundToInt()} dp", style = MaterialTheme.typography.labelMedium, color = accentText)
-                }
-                Slider(
-                    value = settings.pillWidthBoostDp,
-                    onValueChange = { v ->
-                        scope.launch {
-                            app.settingsRepository.update { it.copy(pillWidthBoostDp = v.roundToInt().toFloat()) }
-                        }
-                    },
-                    valueRange = 0f..48f,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Extra Island pill width, ${settings.pillWidthBoostDp.roundToInt()} dp"
-                    }
-                )
             }
         }
 
