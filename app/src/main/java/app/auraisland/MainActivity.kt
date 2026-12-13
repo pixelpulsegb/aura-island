@@ -11,22 +11,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets as ComposeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.auraisland.core.engine.DisplayCutoutDetector
@@ -110,24 +101,18 @@ class MainActivity : ComponentActivity() {
             }
             val calibrationGuide = uiState.cutoutCalibrationGuideActive
             DisposableEffect(darkTheme, calibrationGuide) {
-                val statusBarStyle = if (calibrationGuide) {
-                    SystemBarStyle.light(
-                        Color.argb(0xFF, 0xEA, 0xEE, 0xF5),
-                        Color.argb(0xFF, 0xEA, 0xEE, 0xF5)
-                    )
-                } else {
-                    SystemBarStyle.auto(
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
                         Color.TRANSPARENT,
                         Color.TRANSPARENT
-                    ) { darkTheme }
-                }
-                enableEdgeToEdge(
-                    statusBarStyle = statusBarStyle,
+                    ) { darkTheme && !calibrationGuide },
                     navigationBarStyle = SystemBarStyle.auto(
                         Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
                         Color.argb(0x80, 0x1b, 0x1b, 0x1b)
                     ) { darkTheme }
                 )
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+                    !darkTheme || calibrationGuide
                 onDispose {}
             }
             AuraIslandTheme(
@@ -137,38 +122,27 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     app.shizukuBridge.refreshStatus()
                 }
-                Box(modifier = Modifier.fillMaxSize()) {
-                    AuraIslandMainScreen(
-                        app = app,
-                        permissionStatus = permissionStatus,
-                        onRequestRuntimePermissions = { requestNeededRuntimePermissions() },
-                        onRequestActivityPermission = {
-                            activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-                        },
-                        onRequestHealthConnectPermission = {
-                            if (app.healthConnectStepSync.isPermissionGranted()) {
-                                app.healthConnectStepSync.syncIfPermitted()
-                            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                healthConnectPermissionLauncher.launch("android.permission.health.READ_STEPS")
-                            }
-                        },
-                        onRefreshPermissions = {
-                            permissionStatus = PermissionHelper.checkAll(this@MainActivity)
-                            app.stepCounterManager.startOrRefresh()
+                AuraIslandMainScreen(
+                    app = app,
+                    permissionStatus = permissionStatus,
+                    onRequestRuntimePermissions = { requestNeededRuntimePermissions() },
+                    onRequestActivityPermission = {
+                        activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                    },
+                    onRequestHealthConnectPermission = {
+                        if (app.healthConnectStepSync.isPermissionGranted()) {
                             app.healthConnectStepSync.syncIfPermitted()
-                        },
-                        onAutoDetectCutout = { mode -> autoDetectDisplayCutout(app, mode) }
-                    )
-                    if (calibrationGuide) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth()
-                                .windowInsetsTopHeight(ComposeWindowInsets.statusBars)
-                                .background(ComposeColor(0xFFEAEEF5))
-                        )
-                    }
-                }
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            healthConnectPermissionLauncher.launch("android.permission.health.READ_STEPS")
+                        }
+                    },
+                    onRefreshPermissions = {
+                        permissionStatus = PermissionHelper.checkAll(this@MainActivity)
+                        app.stepCounterManager.startOrRefresh()
+                        app.healthConnectStepSync.syncIfPermitted()
+                    },
+                    onAutoDetectCutout = { mode -> autoDetectDisplayCutout(app, mode) }
+                )
             }
         }
     }

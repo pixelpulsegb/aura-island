@@ -9,12 +9,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
@@ -97,10 +102,11 @@ fun AuraIslandMainScreen(
     val useNavigationRail = LocalConfiguration.current.screenWidthDp >= 600
     var selectedTab by remember { mutableIntStateOf(0) }
     var cutoutGuideEnabled by remember { mutableStateOf(true) }
+    val cutoutCalibrationActive = selectedTab == 1 && cutoutGuideEnabled
 
-    LaunchedEffect(selectedTab, cutoutGuideEnabled) {
+    LaunchedEffect(cutoutCalibrationActive) {
         app.stateEngine.updateContext {
-            it.copy(cutoutCalibrationGuideActive = (selectedTab == 1 && cutoutGuideEnabled))
+            it.copy(cutoutCalibrationGuideActive = cutoutCalibrationActive)
         }
     }
     DisposableEffect(Unit) {
@@ -158,12 +164,17 @@ fun AuraIslandMainScreen(
         Scaffold(
             modifier = Modifier.weight(1f),
             containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = if (useNavigationRail) {
-                WindowInsets.systemBars.only(
+            contentWindowInsets = when {
+                useNavigationRail && cutoutCalibrationActive -> WindowInsets.systemBars.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.End
+                )
+                useNavigationRail -> WindowInsets.systemBars.only(
                     WindowInsetsSides.Top + WindowInsetsSides.Bottom + WindowInsetsSides.End
                 )
-            } else {
-                ScaffoldDefaults.contentWindowInsets
+                cutoutCalibrationActive -> WindowInsets.systemBars.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                )
+                else -> ScaffoldDefaults.contentWindowInsets
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
@@ -207,6 +218,25 @@ fun AuraIslandMainScreen(
                         .then(if (useNavigationRail) Modifier.widthIn(max = 840.dp) else Modifier)
                         .fillMaxSize()
                 ) {
+                    if (cutoutCalibrationActive) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFFF1F5F9))
+                                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+                                .heightIn(min = 42.dp)
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Text(
+                                text = "Light Calibration Guide • Cyan ring frames your real camera cutout",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF0F172A)
+                            )
+                        }
+                    }
+
                     // Persistent Interactive Live Island Preview Stage at the top of the companion app
                     LiveIslandPreviewHeader(
                         app = app,

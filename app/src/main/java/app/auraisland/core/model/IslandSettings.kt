@@ -31,7 +31,7 @@ enum class AppThemeMode(val label: String) {
 }
 
 enum class PillOutlineMode(val label: String, val description: String) {
-    CHARGING_ONLY("Charging Only", "Green animated ring while charging; stealth black otherwise"),
+    CHARGING_ONLY("Charging Only", "Animated ring in your chosen color while charging; stealth black otherwise"),
     DYNAMIC_ACCENT("Dynamic Accent", "Subtle AMOLED-safe outline matching the active card or pet"),
     CUSTOM_COLOR("Custom Color", "Choose a persistent custom color for the pill outline"),
     OFF("Off", "Pure stealth black pill with no outline or charging ring")
