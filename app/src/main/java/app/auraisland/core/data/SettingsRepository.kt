@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,6 +18,7 @@ import app.auraisland.core.model.DisplayViewMode
 import app.auraisland.core.model.GestureAction
 import app.auraisland.core.model.HapticPattern
 import app.auraisland.core.model.IslandSettings
+import app.auraisland.core.model.PillOutlineMode
 import app.auraisland.core.model.ViewProfileConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -39,6 +41,9 @@ class SettingsRepository(private val context: Context) {
         val PILL_HEIGHT_BOOST = floatPreferencesKey("pill_height_boost_dp")
         val VIEW_PROFILES = stringPreferencesKey("view_profiles_v1")
         val CHARGING_EDGE_RING = booleanPreferencesKey("show_charging_edge_ring")
+        val PILL_OUTLINE_MODE = stringPreferencesKey("pill_outline_mode")
+        val PILL_OUTLINE_COLOR_ARGB = longPreferencesKey("pill_outline_color_argb")
+        val PILL_OUTLINE_WIDTH_DP = floatPreferencesKey("pill_outline_width_dp")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PURE_BLACK = booleanPreferencesKey("pure_black_dark_theme")
         val BURN_IN_LEVEL = stringPreferencesKey("burn_in_level")
@@ -95,6 +100,9 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.PILL_HEIGHT_BOOST] = next.pillHeightBoostDp
             prefs[Keys.VIEW_PROFILES] = encodeViewProfiles(next.viewProfiles)
             prefs[Keys.CHARGING_EDGE_RING] = next.showChargingEdgeRing
+            prefs[Keys.PILL_OUTLINE_MODE] = next.pillOutlineMode.name
+            prefs[Keys.PILL_OUTLINE_COLOR_ARGB] = next.pillOutlineColorArgb
+            prefs[Keys.PILL_OUTLINE_WIDTH_DP] = next.pillOutlineWidthDp
             prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.PURE_BLACK] = next.pureBlackDarkTheme
             prefs[Keys.BURN_IN_LEVEL] = next.burnInProtection.name
@@ -169,6 +177,11 @@ class SettingsRepository(private val context: Context) {
             pillHeightBoostDp = (prefs[Keys.PILL_HEIGHT_BOOST] ?: default.pillHeightBoostDp).coerceIn(0f, 16f),
             viewProfiles = profiles,
             showChargingEdgeRing = prefs[Keys.CHARGING_EDGE_RING] ?: default.showChargingEdgeRing,
+            pillOutlineMode = prefs[Keys.PILL_OUTLINE_MODE]
+                ?.let { runCatching { PillOutlineMode.valueOf(it) }.getOrNull() }
+                ?: default.pillOutlineMode,
+            pillOutlineColorArgb = prefs[Keys.PILL_OUTLINE_COLOR_ARGB] ?: default.pillOutlineColorArgb,
+            pillOutlineWidthDp = (prefs[Keys.PILL_OUTLINE_WIDTH_DP] ?: default.pillOutlineWidthDp).coerceIn(1f, 2.5f),
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() }
                 ?: default.themeMode,

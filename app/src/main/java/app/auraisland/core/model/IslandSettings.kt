@@ -30,6 +30,24 @@ enum class AppThemeMode(val label: String) {
     DARK("Dark")
 }
 
+enum class PillOutlineMode(val label: String, val description: String) {
+    CHARGING_ONLY("Charging Only", "Green animated ring while charging; stealth black otherwise"),
+    DYNAMIC_ACCENT("Dynamic Accent", "Subtle AMOLED-safe outline matching the active card or pet"),
+    CUSTOM_COLOR("Custom Color", "Choose a persistent custom color for the pill outline"),
+    OFF("Off", "Pure stealth black pill with no outline or charging ring")
+}
+
+data class PillOutlinePreset(val name: String, val argb: Long)
+
+val PillOutlineColorPresets = listOf(
+    PillOutlinePreset("Aurora Violet", 0xFFD0BCFFL),
+    PillOutlinePreset("Emerald Mint", 0xFF4ADE80L),
+    PillOutlinePreset("Cyber Cyan", 0xFF38BDF8L),
+    PillOutlinePreset("Sunset Coral", 0xFFFB7185L),
+    PillOutlinePreset("Solar Gold", 0xFFFBBF24L),
+    PillOutlinePreset("Ice White", 0xFFF4F4F5L)
+)
+
 enum class BurnInProtectionLevel(
     val label: String,
     val description: String,
@@ -76,8 +94,11 @@ data class IslandSettings(
     // Per-view profiles (Portrait, Landscape, Foldable Inner Portrait, Foldable Inner Landscape)
     val viewProfiles: Map<DisplayViewMode, ViewProfileConfig> = defaultViewProfiles(),
 
-    // Charging edge progress ring (drawn around the island contour on top of all cards)
+    // Charging edge progress ring & custom pill outline
     val showChargingEdgeRing: Boolean = true,
+    val pillOutlineMode: PillOutlineMode = PillOutlineMode.CHARGING_ONLY,
+    val pillOutlineColorArgb: Long = 0xFFD0BCFFL,
+    val pillOutlineWidthDp: Float = 1.5f,
 
     // Appearance & OLED protection
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,

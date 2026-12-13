@@ -224,7 +224,8 @@ fun PetStudioScreen(
     healthConnectGranted: Boolean = false,
     onRequestActivityPermission: () -> Unit,
     onRequestHealthConnectPermission: () -> Unit = {},
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showBackButton: Boolean = true
 ) {
     val petState by app.petEngine.state.collectAsStateWithLifecycle()
     val islandUiState by app.stateEngine.uiState.collectAsStateWithLifecycle()
@@ -256,8 +257,10 @@ fun PetStudioScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    if (showBackButton) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        }
                     }
                     Column {
                         Text(
@@ -649,6 +652,67 @@ fun PetStudioScreen(
                             label = { Text("${acc.emoji} ${acc.displayName}$suffix") }
                         )
                     }
+                }
+            }
+        }
+
+        // Offline Secret Code card (ready for future secret unlocks; 0 codes registered yet)
+        item {
+            var secretCodeInput by remember { mutableStateOf("") }
+            var secretFeedback by remember { mutableStateOf<String?>(null) }
+            var secretSuccess by remember { mutableStateOf(false) }
+
+            StudioCard {
+                Text("Secret Code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Have a secret unlock code? Enter it below — verified 100% offline on your device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = secretCodeInput,
+                        onValueChange = { secretCodeInput = it.take(32) },
+                        placeholder = { Text("Enter code...") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            when (val res = PetSecretCodeManager.evaluate(secretCodeInput)) {
+                                SecretCodeResult.Empty -> {
+                                    secretSuccess = false
+                                    secretFeedback = "Enter a code first."
+                                }
+                                SecretCodeResult.Invalid -> {
+                                    secretSuccess = false
+                                    secretFeedback = "Code not recognized."
+                                }
+                                is SecretCodeResult.Unlocked -> {
+                                    secretSuccess = true
+                                    secretFeedback = "Unlocked: ${res.entry.label}"
+                                    secretCodeInput = ""
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Redeem")
+                    }
+                }
+                secretFeedback?.let { feedback ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = feedback,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (secretSuccess) successGreen else MaterialTheme.colorScheme.error
+                    )
                 }
             }
         }

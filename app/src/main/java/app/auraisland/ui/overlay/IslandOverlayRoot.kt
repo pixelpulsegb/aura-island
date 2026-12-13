@@ -22,6 +22,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -103,6 +104,7 @@ import app.auraisland.core.engine.IslandStateEngine
 import app.auraisland.core.engine.IslandVisualState
 import app.auraisland.core.model.BurnInProtectionLevel
 import app.auraisland.core.model.IslandActivity
+import app.auraisland.core.model.PillOutlineMode
 import app.auraisland.pet.InsidePetIdlePillContent
 import app.auraisland.pet.MediaVinylPetCompanion
 import app.auraisland.pet.PET_BREAKOUT_HALO_DP
@@ -151,7 +153,9 @@ fun IslandOverlayRoot(
         val primary = uiState.primaryActivity
         val secondary = uiState.secondaryActivity
         val charging = uiState.chargingState
-        val showChargingRing = charging.isCharging && settings.showChargingEdgeRing
+        val showChargingRing = charging.isCharging &&
+            settings.showChargingEdgeRing &&
+            settings.pillOutlineMode != PillOutlineMode.OFF
         val isExpanded = uiState.visualState == IslandVisualState.EXPANDED &&
             (primary != null || charging.isCharging)
 
@@ -264,7 +268,8 @@ fun IslandOverlayRoot(
         val isChargeComplete = charging.isFullOrDone || charging.batteryPercent >= 100
 
         val accentColor by animateColorAsState(
-            targetValue = primary?.accentColorArgb?.let { Color(it) } ?: Color(0xFFD0BCFF),
+            targetValue = primary?.accentColorArgb?.let { Color(it) }
+                ?: if (petState.enabled) Color(petState.activeSpecies.accentArgb) else Color(0xFFD0BCFF),
             animationSpec = ExpressiveMotion.effectsDefault(),
             label = "islandAccent"
         )
@@ -292,6 +297,17 @@ fun IslandOverlayRoot(
             animationSpec = tween(durationMillis = if (isBurnInDimmed) 1600 else 220),
             label = "oledBurnInAlpha"
         )
+        val staticOutlineColor: Color? = when {
+            showChargingRing -> null
+            settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT ->
+                accentColor.copy(alpha = 0.78f * oledAlpha)
+            settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ->
+                Color(settings.pillOutlineColorArgb).copy(alpha = 0.88f * oledAlpha)
+            else -> null
+        }
+        val pillOutlineBorder = staticOutlineColor?.let {
+            BorderStroke(settings.pillOutlineWidthDp.coerceIn(1f, 2.5f).dp, it)
+        }
 
         val profile = uiState.activeProfile
         val cutoutW = profile.baseWidthDp.coerceIn(18f, 140f)
@@ -451,10 +467,22 @@ fun IslandOverlayRoot(
                             .width(animatedPillWidth)
                             .height(animatedPillHeight)
                         .shadow(
-                            elevation = if (showChargingRing) 8.dp else 4.dp,
+                            elevation = when {
+                                showChargingRing -> 8.dp
+                                staticOutlineColor != null -> 6.dp
+                                else -> 4.dp
+                            },
                             shape = pillShape,
-                            ambientColor = if (showChargingRing) chargingRingColor.copy(alpha = 0.4f) else Color.Black,
-                            spotColor = if (showChargingRing) chargingRingColor.copy(alpha = 0.45f) else Color.Black
+                            ambientColor = when {
+                                showChargingRing -> chargingRingColor.copy(alpha = 0.4f)
+                                staticOutlineColor != null -> staticOutlineColor.copy(alpha = 0.35f)
+                                else -> Color.Black
+                            },
+                            spotColor = when {
+                                showChargingRing -> chargingRingColor.copy(alpha = 0.45f)
+                                staticOutlineColor != null -> staticOutlineColor.copy(alpha = 0.4f)
+                                else -> Color.Black
+                            }
                         )
                         .clip(pillShape)
                         .drawChargingEdgeRing(
@@ -531,7 +559,8 @@ fun IslandOverlayRoot(
                             }
                         ),
                     color = PureIslandBlack,
-                    shape = pillShape
+                    shape = pillShape,
+                    border = pillOutlineBorder
                 ) {
                     if (primary != null) {
                         // Keep UnifiedCompactPillContent mounted continuously so vinyl spin & layout

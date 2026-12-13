@@ -37,6 +37,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
@@ -55,13 +57,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -98,8 +103,9 @@ import app.auraisland.core.model.IslandActivity
 import app.auraisland.core.model.IslandSettings
 import app.auraisland.core.model.NavigationTurnType
 import app.auraisland.core.model.NotificationActionItem
+import app.auraisland.core.model.PillOutlineColorPresets
+import app.auraisland.core.model.PillOutlineMode
 import app.auraisland.core.model.ProgressCategory
-import app.auraisland.pet.PetAddonHomeCard
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -119,19 +125,23 @@ fun HomeDashboardTab(
     val successGreen = accessibleSuccessColor()
     val shizukuStatus by app.shizukuBridge.status.collectAsStateWithLifecycle()
     val islandUiState by app.stateEngine.uiState.collectAsStateWithLifecycle()
-    val totalPerms = if (app.healthConnectStepSync.isSupported()) 7 else 6
-    val grantedPerms = listOf(
-        permissionStatus.accessibilityEnabled,
-        permissionStatus.notificationAccessEnabled,
+    val petState by app.petEngine.state.collectAsStateWithLifecycle()
+
+    val optionalChecks = listOfNotNull(
         permissionStatus.bluetoothConnectGranted && permissionStatus.postNotificationsGranted,
         permissionStatus.writeSettingsGranted,
         permissionStatus.dndPolicyGranted,
         permissionStatus.activityRecognitionGranted,
-        if (app.healthConnectStepSync.isSupported()) permissionStatus.healthConnectStepsGranted else null
-    ).count { it == true }
-    var permissionsExpanded by remember(permissionStatus.coreReady) {
+        if (app.healthConnectStepSync.isSupported()) permissionStatus.healthConnectStepsGranted else null,
+        if (shizukuStatus.isInstalled) shizukuStatus.isReady else null
+    )
+    val optionalGranted = optionalChecks.count { it }
+    val optionalTotal = optionalChecks.size
+
+    var setupExpanded by remember(permissionStatus.coreReady) {
         mutableStateOf(!permissionStatus.coreReady)
     }
+    var optionalDrawerExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -160,7 +170,7 @@ fun HomeDashboardTab(
                                 islandUiState.detectedCutoutSummary ?: if (permissionStatus.coreReady) {
                                     "Overlay & live activities ready"
                                 } else {
-                                    "Complete setup permissions below"
+                                    "Follow Guided Setup below"
                                 }
                             }",
                             style = MaterialTheme.typography.bodySmall,
@@ -178,15 +188,7 @@ fun HomeDashboardTab(
             }
         }
 
-        // Featured Island Pet Add-on Card
-        item {
-            PetAddonHomeCard(
-                app = app,
-                onOpenStudio = onOpenPetStudio
-            )
-        }
-
-        // Smart Collapsible Permission Setup Checklist (compact when core permissions are ready!)
+        // Guided 3-Step Setup Card (Auto-collapses cleanly once core permissions are granted)
         item {
             ExpressiveCard {
                 Row(
@@ -195,13 +197,13 @@ fun HomeDashboardTab(
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .semantics {
-                            stateDescription = if (permissionsExpanded) "Expanded" else "Collapsed"
+                            stateDescription = if (setupExpanded) "Expanded" else "Collapsed"
                         }
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = if (permissionsExpanded) "Collapse permissions checklist" else "Expand permissions checklist"
-                        ) { permissionsExpanded = !permissionsExpanded }
-                        .padding(vertical = 4.dp),
+                            onClickLabel = if (setupExpanded) "Collapse guided setup" else "Expand guided setup"
+                        ) { setupExpanded = !setupExpanded }
+                        .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -216,32 +218,46 @@ fun HomeDashboardTab(
                             tint = if (permissionStatus.coreReady) successGreen else MaterialTheme.colorScheme.error
                         )
                         Column {
-                            Text("Permissions & System Access", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = if (permissionStatus.coreReady) "All set" else "Guided 3-Step Setup",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                             Text(
                                 text = if (permissionStatus.coreReady) {
-                                    "$grantedPerms of $totalPerms granted • Core overlay ready"
+                                    "Core permissions granted • $optionalGranted/$optionalTotal optional active"
                                 } else {
-                                    "Action required • Tap items below to enable"
+                                    "Complete Steps 1 & 2 below to activate the Dynamic Island"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (permissionStatus.coreReady) successGreen else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    Icon(
-                        imageVector = if (permissionsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = if (permissionsExpanded) "Collapse" else "Expand",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = if (setupExpanded) "Hide" else "Manage",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Icon(
+                            imageVector = if (setupExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = if (setupExpanded) "Collapse" else "Expand",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
-                AnimatedVisibility(visible = permissionsExpanded) {
-                    Column(modifier = Modifier.padding(top = 10.dp)) {
-                        if (!permissionStatus.coreReady && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                AnimatedVisibility(visible = setupExpanded) {
+                    Column(
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Step 1: Restricted Settings Unlock (Android 13+)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 10.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
@@ -249,15 +265,16 @@ fun HomeDashboardTab(
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = "Sideloaded APK? Restricted Settings",
+                                        text = "Step 1 • Unlock Restricted Settings (Android 13+)",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = "If Accessibility or Notification access is greyed out, tap a blocked toggle once, then open App Info → ⋮ menu (or bottom on GrapheneOS) → Allow restricted settings.",
+                                        text = "Sideloaded APKs lock Accessibility until unlocked: tap a greyed toggle once, then open App Info → ⋮ menu → Allow restricted settings.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.88f)
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.90f)
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     OutlinedButton(
@@ -269,132 +286,231 @@ fun HomeDashboardTab(
                                 }
                             }
                         }
-                        PermissionRow(
-                            title = "Accessibility Overlay",
-                            subtitle = "Draws around the camera cutout & detects fullscreen/games",
-                            granted = permissionStatus.accessibilityEnabled,
-                            onClick = { PermissionHelper.openAccessibilitySettings(context) }
-                        )
-                        PermissionRow(
-                            title = "Notification & Media Access",
-                            subtitle = "Powers notifications, quick-reply, media, timers & maps",
-                            granted = permissionStatus.notificationAccessEnabled,
-                            onClick = { PermissionHelper.openNotificationListenerSettings(context) }
-                        )
-                        PermissionRow(
-                            title = "Bluetooth & Notifications",
-                            subtitle = "Earbuds battery popups & system alerts",
-                            granted = permissionStatus.bluetoothConnectGranted && permissionStatus.postNotificationsGranted,
-                            onClick = onRequestRuntimePermissions
-                        )
-                        PermissionRow(
-                            title = "Modify System Settings (Optional)",
-                            subtitle = "Enables display brightness slider inside the island",
-                            granted = permissionStatus.writeSettingsGranted,
-                            onClick = { PermissionHelper.openWriteSettings(context) }
-                        )
-                        PermissionRow(
-                            title = "Do Not Disturb Access (Optional)",
-                            subtitle = "Enables Silent ringer toggle & Focus rules",
-                            granted = permissionStatus.dndPolicyGranted,
-                            onClick = { PermissionHelper.openDndPolicySettings(context) }
-                        )
-                        PermissionRow(
-                            title = "Physical Activity / Steps (Optional)",
-                            subtitle = "Powers Island Pet live step counter",
-                            granted = permissionStatus.activityRecognitionGranted,
-                            onClick = onRequestActivityPermission
-                        )
-                        if (app.healthConnectStepSync.isSupported()) {
-                            PermissionRow(
-                                title = "Health Connect Steps (Recommended)",
-                                subtitle = "Imports today's earlier steps & 7-day streak history",
-                                granted = permissionStatus.healthConnectStepsGranted,
-                                onClick = onRequestHealthConnectPermission
+
+                        // Step 2: Required Core Permissions
+                        Column {
+                            Text(
+                                text = "Step 2 • Required Core Permissions",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
                             )
+                            Spacer(Modifier.height(4.dp))
+                            PermissionRow(
+                                title = "Accessibility Overlay",
+                                subtitle = "Draws around the camera cutout & detects fullscreen/games",
+                                granted = permissionStatus.accessibilityEnabled,
+                                onClick = { PermissionHelper.openAccessibilitySettings(context) }
+                            )
+                            PermissionRow(
+                                title = "Notification & Media Access",
+                                subtitle = "Powers notifications, quick-reply, media, timers & maps",
+                                granted = permissionStatus.notificationAccessEnabled,
+                                onClick = { PermissionHelper.openNotificationListenerSettings(context) }
+                            )
+                        }
+
+                        // Step 3: Collapsible Optional Permissions & Shizuku Drawer
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(role = Role.Button) {
+                                        optionalDrawerExpanded = !optionalDrawerExpanded
+                                    }
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Step 3 • Optional Permissions & Shizuku",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "$optionalGranted/$optionalTotal active • Brightness, Earbuds, Steps & Shizuku",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (optionalDrawerExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = if (optionalDrawerExpanded) "Collapse optional drawer" else "Expand optional drawer",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            AnimatedVisibility(visible = optionalDrawerExpanded) {
+                                Column(modifier = Modifier.padding(top = 6.dp)) {
+                                    PermissionRow(
+                                        title = "Bluetooth & Post Notifications",
+                                        subtitle = "Earbuds battery popups & system alerts",
+                                        granted = permissionStatus.bluetoothConnectGranted && permissionStatus.postNotificationsGranted,
+                                        onClick = onRequestRuntimePermissions
+                                    )
+                                    PermissionRow(
+                                        title = "Modify System Settings",
+                                        subtitle = "Enables display brightness slider inside the island",
+                                        granted = permissionStatus.writeSettingsGranted,
+                                        onClick = { PermissionHelper.openWriteSettings(context) }
+                                    )
+                                    PermissionRow(
+                                        title = "Do Not Disturb Access",
+                                        subtitle = "Enables Silent ringer toggle & Focus rules",
+                                        granted = permissionStatus.dndPolicyGranted,
+                                        onClick = { PermissionHelper.openDndPolicySettings(context) }
+                                    )
+                                    PermissionRow(
+                                        title = "Physical Activity / Steps",
+                                        subtitle = "Powers Island Pet live step counter",
+                                        granted = permissionStatus.activityRecognitionGranted,
+                                        onClick = onRequestActivityPermission
+                                    )
+                                    if (app.healthConnectStepSync.isSupported()) {
+                                        PermissionRow(
+                                            title = "Health Connect Steps",
+                                            subtitle = "Imports today's earlier steps & 7-day streak history",
+                                            granted = permissionStatus.healthConnectStepsGranted,
+                                            onClick = onRequestHealthConnectPermission
+                                        )
+                                    }
+
+                                    Spacer(Modifier.height(10.dp))
+                                    Text(
+                                        text = "Shizuku Integration (Non-Root)",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    val statusText = when {
+                                        shizukuStatus.isReady -> {
+                                            val mode = if (shizukuStatus.privilegeUid == 0) "Root" else "ADB"
+                                            "Connected ($mode) • Ready"
+                                        }
+                                        shizukuStatus.isBinderAlive -> "Shizuku running • Tap Grant Access"
+                                        shizukuStatus.isInstalled -> "Shizuku installed • Start the Shizuku service first"
+                                        else -> "Shizuku not installed (optional for auto-grants & heads-up suppression)"
+                                    }
+                                    Text(
+                                        text = statusText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (shizukuStatus.isReady) successGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    shizukuStatus.lastActionMessage?.let { msg ->
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = msg,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (!shizukuStatus.isPermissionGranted) {
+                                            Button(
+                                                onClick = { app.shizukuBridge.requestPermission() },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text("Grant Shizuku")
+                                            }
+                                        } else {
+                                            Button(
+                                                onClick = {
+                                                    app.shizukuBridge.grantElevatedPermissions(
+                                                        onComplete = onRefreshPermissions
+                                                    )
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text("Auto-Grant")
+                                            }
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                app.shizukuBridge.refreshStatus()
+                                                app.shizukuBridge.bindIfPermitted()
+                                            }
+                                        ) {
+                                            Text("Refresh")
+                                        }
+                                    }
+                                    if (shizukuStatus.isReady) {
+                                        Spacer(Modifier.height(6.dp))
+                                        ToggleRow(
+                                            title = "Suppress stock Android heads-up banners",
+                                            checked = settings.shizukuSuppressHeadsUp,
+                                            onCheckedChange = { suppress ->
+                                                onUpdateSettings { it.copy(shizukuSuppressHeadsUp = suppress) }
+                                                app.shizukuBridge.setHeadsUpSuppressed(suppress)
+                                            }
+                                        )
+                                        ToggleRow(
+                                            title = "Hide system notification icons in status bar",
+                                            checked = settings.shizukuHideStatusBarNotifIcons,
+                                            onCheckedChange = { hide ->
+                                                onUpdateSettings { it.copy(shizukuHideStatusBarNotifIcons = hide) }
+                                                app.shizukuBridge.setStatusBarNotifIconsHidden(hide)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Shizuku Elevated Support Card
+        // Compact Pet Quick-Jump Card (full Pet Studio lives directly in the Pets tab)
         item {
             ExpressiveCard {
-                Text("Shizuku Integration (Non-Root)", style = MaterialTheme.typography.titleMedium)
-                val statusText = when {
-                    shizukuStatus.isReady -> {
-                        val mode = if (shizukuStatus.privilegeUid == 0) "Root" else "ADB"
-                        "Connected ($mode) • Ready"
-                    }
-                    shizukuStatus.isBinderAlive -> "Shizuku running • Tap Grant Access"
-                    shizukuStatus.isInstalled -> "Shizuku installed • Start the Shizuku service first"
-                    else -> "Shizuku not installed (optional for auto-grants & heads-up suppression)"
-                }
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (shizukuStatus.isReady) successGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                shizukuStatus.lastActionMessage?.let { msg ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = msg,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (!shizukuStatus.isPermissionGranted) {
-                        Button(
-                            onClick = { app.shizukuBridge.requestPermission() },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Grant Shizuku")
-                        }
-                    } else {
-                        Button(
-                            onClick = {
-                                app.shizukuBridge.grantElevatedPermissions(
-                                    onComplete = onRefreshPermissions
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Auto-Grant Permissions")
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            app.shizukuBridge.refreshStatus()
-                            app.shizukuBridge.bindIfPermitted()
-                        }
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Refresh")
+                        Icon(
+                            imageVector = Icons.Rounded.Pets,
+                            contentDescription = null,
+                            tint = Color(petState.activeSpecies.accentArgb)
+                        )
+                        Column {
+                            Text(
+                                text = "Island Pet • ${petState.petName}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Level ${petState.level} • 🪙 ${petState.coins} coins • Customize in Pets tab",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                }
-                if (shizukuStatus.isReady) {
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(
-                        title = "Suppress stock Android heads-up banners",
-                        checked = settings.shizukuSuppressHeadsUp,
-                        onCheckedChange = { suppress ->
-                            onUpdateSettings { it.copy(shizukuSuppressHeadsUp = suppress) }
-                            app.shizukuBridge.setHeadsUpSuppressed(suppress)
-                        }
-                    )
-                    ToggleRow(
-                        title = "Hide system notification icons in status bar",
-                        checked = settings.shizukuHideStatusBarNotifIcons,
-                        onCheckedChange = { hide ->
-                            onUpdateSettings { it.copy(shizukuHideStatusBarNotifIcons = hide) }
-                            app.shizukuBridge.setStatusBarNotifIconsHidden(hide)
-                        }
-                    )
+                    OutlinedButton(onClick = onOpenPetStudio) {
+                        Text("Pets Tab")
+                    }
                 }
             }
         }
@@ -584,6 +700,84 @@ fun HomeDashboardTab(
                         Text("Clear All")
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun CardsHubTab(
+    app: AuraIslandApp,
+    settings: IslandSettings,
+    onUpdateSettings: ((IslandSettings) -> IslandSettings) -> Unit,
+    onShowMessage: (String) -> Unit
+) {
+    var activeSection by rememberSaveable { mutableIntStateOf(0) }
+    val segments = listOf("Integrations", "Rules", "Gestures")
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                segments.forEachIndexed { index, title ->
+                    val selected = activeSection == index
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Tab) { activeSection = index },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Box(modifier = Modifier.weight(1f)) {
+            when (activeSection) {
+                0 -> CardsManagerTab(
+                    app = app,
+                    settings = settings,
+                    onUpdateSettings = onUpdateSettings,
+                    onShowMessage = onShowMessage
+                )
+                1 -> NotificationsAndRulesTab(
+                    app = app,
+                    settings = settings,
+                    onUpdateSettings = onUpdateSettings,
+                    onShowMessage = onShowMessage
+                )
+                2 -> GesturesAndHapticsTab(
+                    app = app,
+                    settings = settings,
+                    onUpdateSettings = onUpdateSettings
+                )
             }
         }
     }
@@ -1334,6 +1528,164 @@ fun CutoutTunerTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Pill Outline Color & Style Card
+        item {
+            ExpressiveCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text("Pill Outline Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    val previewDotColor = when (settings.pillOutlineMode) {
+                        PillOutlineMode.CHARGING_ONLY -> Color(0xFF4ADE80)
+                        PillOutlineMode.DYNAMIC_ACCENT -> Color(0xFFD0BCFF)
+                        PillOutlineMode.CUSTOM_COLOR -> Color(settings.pillOutlineColorArgb)
+                        PillOutlineMode.OFF -> MaterialTheme.colorScheme.outlineVariant
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(previewDotColor)
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), CircleShape)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = settings.pillOutlineMode.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PillOutlineMode.entries.forEach { mode ->
+                        val isSelected = settings.pillOutlineMode == mode
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                onUpdateSettings { s ->
+                                    when (mode) {
+                                        PillOutlineMode.OFF -> s.copy(
+                                            pillOutlineMode = mode,
+                                            showChargingEdgeRing = false
+                                        )
+                                        PillOutlineMode.CHARGING_ONLY -> s.copy(
+                                            pillOutlineMode = mode,
+                                            showChargingEdgeRing = true
+                                        )
+                                        else -> s.copy(pillOutlineMode = mode)
+                                    }
+                                }
+                            },
+                            label = { Text(mode.label) },
+                            leadingIcon = selectedCheckLeadingIcon(isSelected)
+                        )
+                    }
+                }
+
+                if (settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR) {
+                    Spacer(Modifier.height(12.dp))
+                    val activePreset = PillOutlineColorPresets.firstOrNull {
+                        it.argb == settings.pillOutlineColorArgb
+                    }
+                    Text(
+                        text = "Swatch: ${activePreset?.name ?: "Custom"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        PillOutlineColorPresets.forEach { preset ->
+                            val selected = settings.pillOutlineColorArgb == preset.argb
+                            val swatchColor = Color(preset.argb)
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                                    .border(
+                                        width = if (selected) 3.dp else 1.dp,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                        },
+                                        shape = CircleShape
+                                    )
+                                    .clickable(role = Role.RadioButton) {
+                                        onUpdateSettings { it.copy(pillOutlineColorArgb = preset.argb) }
+                                    }
+                                    .semantics {
+                                        contentDescription = "${preset.name} outline color"
+                                        this.selected = selected
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = if (swatchColor.luminance() > 0.5f) Color.Black else Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ||
+                    settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT
+                ) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Outline Thickness",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val thicknessOptions = listOf(
+                        "Thin 1dp" to 1f,
+                        "Medium 1.5dp" to 1.5f,
+                        "Bold 2dp" to 2f
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        thicknessOptions.forEach { (label, dpVal) ->
+                            val isSelected = kotlin.math.abs(settings.pillOutlineWidthDp - dpVal) < 0.2f
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    onUpdateSettings { it.copy(pillOutlineWidthDp = dpVal) }
+                                },
+                                label = { Text(label) },
+                                leadingIcon = selectedCheckLeadingIcon(isSelected)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Universal Hardware Cutout Auto-Detector Card
         item {
             ExpressiveCard {
@@ -1491,7 +1843,16 @@ fun CutoutTunerTab(
                 ToggleRow(
                     title = "Charging Edge Progress Ring (Always On Top)",
                     checked = settings.showChargingEdgeRing,
-                    onCheckedChange = { v -> onUpdateSettings { it.copy(showChargingEdgeRing = v) } }
+                    onCheckedChange = { v ->
+                        onUpdateSettings { s ->
+                            val nextMode = if (v && s.pillOutlineMode == PillOutlineMode.OFF) {
+                                PillOutlineMode.CHARGING_ONLY
+                            } else {
+                                s.pillOutlineMode
+                            }
+                            s.copy(showChargingEdgeRing = v, pillOutlineMode = nextMode)
+                        }
+                    }
                 )
                 Text(
                     "Draws your live charging progress around the edge of the camera cutout and keeps it visible around any active card.",

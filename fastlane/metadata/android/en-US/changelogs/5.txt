@@ -1,0 +1,4 @@
+- Streamlined 4-tab layout: Home, Look, Cards (Integrations / Rules / Gestures), and Pets as a top-level tab
+- Guided 3-Step Setup on Home that auto-collapses once core permissions are granted, with a collapsible drawer for optional permissions & Shizuku
+- Custom Pill Outline Color (Dynamic Accent, 6 curated color swatches, Charging Only, or Stealth Off) with adjustable 1dp / 1.5dp / 2dp stroke width
+- Offline SHA-256 Secret Code redemption card ready in Pet Studio

@@ -19,14 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +43,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -75,10 +72,9 @@ private data class NavTab(
 
 private val mainTabs = listOf(
     NavTab("Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    NavTab("Look", Icons.Rounded.Palette, Icons.Outlined.Palette),
     NavTab("Cards", Icons.Rounded.Layers, Icons.Outlined.Layers),
-    NavTab("Rules", Icons.Rounded.NotificationsActive, Icons.Outlined.NotificationsActive),
-    NavTab("Gestures", Icons.Rounded.TouchApp, Icons.Outlined.TouchApp),
-    NavTab("Tuner", Icons.Rounded.Tune, Icons.Outlined.Tune)
+    NavTab("Pets", Icons.Rounded.Pets, Icons.Outlined.Pets)
 )
 
 @Composable
@@ -97,10 +93,8 @@ fun AuraIslandMainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val useNavigationRail = LocalConfiguration.current.screenWidthDp >= 600
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showPetStudio by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = showPetStudio) { showPetStudio = false }
-    BackHandler(enabled = !showPetStudio && selectedTab != 0) { selectedTab = 0 }
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
 
     val updateSettings: ((IslandSettings) -> IslandSettings) -> Unit = { transform ->
         scope.launch { app.settingsRepository.update(transform) }
@@ -126,13 +120,10 @@ fun AuraIslandMainScreen(
                 containerColor = MaterialTheme.colorScheme.surface
             ) {
                 mainTabs.forEachIndexed { index, tab ->
-                    val isSelected = !showPetStudio && selectedTab == index
+                    val isSelected = selectedTab == index
                     NavigationRailItem(
                         selected = isSelected,
-                        onClick = {
-                            showPetStudio = false
-                            selectedTab = index
-                        },
+                        onClick = { selectedTab = index },
                         icon = {
                             Icon(
                                 imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
@@ -172,13 +163,10 @@ fun AuraIslandMainScreen(
                             tonalElevation = 0.dp
                         ) {
                             mainTabs.forEachIndexed { index, tab ->
-                                val isSelected = !showPetStudio && selectedTab == index
+                                val isSelected = selectedTab == index
                                 NavigationBarItem(
                                     selected = isSelected,
-                                    onClick = {
-                                        showPetStudio = false
-                                        selectedTab = index
-                                    },
+                                    onClick = { selectedTab = index },
                                     icon = {
                                         Icon(
                                             imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
@@ -215,16 +203,7 @@ fun AuraIslandMainScreen(
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        if (showPetStudio) {
-                            PetStudioScreen(
-                                app = app,
-                                activityRecognitionGranted = permissionStatus.activityRecognitionGranted,
-                                healthConnectGranted = permissionStatus.healthConnectStepsGranted,
-                                onRequestActivityPermission = onRequestActivityPermission,
-                                onRequestHealthConnectPermission = onRequestHealthConnectPermission,
-                                onBack = { showPetStudio = false }
-                            )
-                        } else when (selectedTab) {
+                        when (selectedTab) {
                             0 -> HomeDashboardTab(
                                 app = app,
                                 settings = settings,
@@ -233,28 +212,11 @@ fun AuraIslandMainScreen(
                                 onRequestRuntimePermissions = onRequestRuntimePermissions,
                                 onRequestActivityPermission = onRequestActivityPermission,
                                 onRequestHealthConnectPermission = onRequestHealthConnectPermission,
-                                onOpenPetStudio = { showPetStudio = true },
+                                onOpenPetStudio = { selectedTab = 3 },
                                 onRefreshPermissions = onRefreshPermissions,
                                 onShowMessage = showMessage
                             )
-                            1 -> CardsManagerTab(
-                                app = app,
-                                settings = settings,
-                                onUpdateSettings = updateSettings,
-                                onShowMessage = showMessage
-                            )
-                            2 -> NotificationsAndRulesTab(
-                                app = app,
-                                settings = settings,
-                                onUpdateSettings = updateSettings,
-                                onShowMessage = showMessage
-                            )
-                            3 -> GesturesAndHapticsTab(
-                                app = app,
-                                settings = settings,
-                                onUpdateSettings = updateSettings
-                            )
-                            4 -> CutoutTunerTab(
+                            1 -> CutoutTunerTab(
                                 settings = settings,
                                 activeViewMode = uiState.activeViewMode,
                                 isFoldableDevice = uiState.isFoldableDevice,
@@ -262,6 +224,21 @@ fun AuraIslandMainScreen(
                                 onUpdateSettings = updateSettings,
                                 onAutoDetectCutout = onAutoDetectCutout,
                                 onShowMessage = showMessage
+                            )
+                            2 -> CardsHubTab(
+                                app = app,
+                                settings = settings,
+                                onUpdateSettings = updateSettings,
+                                onShowMessage = showMessage
+                            )
+                            3 -> PetStudioScreen(
+                                app = app,
+                                activityRecognitionGranted = permissionStatus.activityRecognitionGranted,
+                                healthConnectGranted = permissionStatus.healthConnectStepsGranted,
+                                onRequestActivityPermission = onRequestActivityPermission,
+                                onRequestHealthConnectPermission = onRequestHealthConnectPermission,
+                                onBack = { selectedTab = 0 },
+                                showBackButton = false
                             )
                         }
                     }

@@ -48,9 +48,9 @@
   - **Flashlight**: Torch status + Android 13+ (`API 33+`) granular brightness slider.
   - **Progress Indication**: Downloads, app installs, uploads, and file copies.
   - **Voice Recording**: Google Recorder / Voice Note live elapsed timer & waveform.
-- **Shizuku & Shevery Support**: Optional non-root elevated integration (`moe.shizuku.privileged.api` and `com.hamondev.shevery`) for one-tap permission setup, suppressing duplicate stock heads-up banners, and hiding status bar notification clutter.
-- **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Launch App, Lock Screen).
-- **Cutout Tuner**: Fine-tune X/Y offset, cutout width, height, and corner radius with sliders plus `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.
+- **Shizuku & Shevery Support**: Optional non-root elevated integration (`moe.shizuku.privileged.api` and `com.hamondev.shevery`) inside the **Guided 3-Step Setup** drawer for one-tap permission setup, suppressing duplicate stock heads-up banners, and hiding status bar notification clutter.
+- **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Open Active App, Launch Selected App, Lock Screen) inside the unified **Cards** hub (`Integrations | Rules | Gestures`).
+- **Look & Cutout Tuner**: Customize your **Pill Outline Color** (*Charging Only*, *Dynamic Accent*, *Custom Color* with 6 curated swatches + `1dp`/`1.5dp`/`2dp` thickness, or stealth *Off*), pure-black OLED mode, burn-in protection, fine-tune X/Y offset, cutout width, height, and corner radius with `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.
 
 ## Upgrades Built On Top
 
