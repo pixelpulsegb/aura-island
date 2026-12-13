@@ -3,6 +3,7 @@ package app.auraisland.integration
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -17,6 +18,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -27,6 +29,7 @@ import app.auraisland.core.engine.ChargingOverlayState
 import app.auraisland.core.engine.IslandStateEngine
 import app.auraisland.core.model.AudioRouteOption
 import app.auraisland.core.model.BluetoothDeviceKind
+import app.auraisland.core.model.CardType
 import app.auraisland.core.model.HapticPattern
 import app.auraisland.core.model.IslandActivity
 import app.auraisland.core.model.QuickControlKind
@@ -35,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 class SystemHardwareController(
     private val context: Context,
@@ -48,6 +52,8 @@ class SystemHardwareController(
     private var backCameraId: String? = null
     private var maxTorchStrength: Int = 1
     private var currentTorchStrength: Int = 1
+    private val lastBluetoothPopupElapsedMs = ConcurrentHashMap<String, Long>()
+    private val bluetoothPopupCooldownMs = 60_000L
     private var isTorchOn: Boolean = false
     private var isRegistered: Boolean = false
     private var lastChargingState: Boolean? = null
@@ -92,9 +98,12 @@ class SystemHardwareController(
                 Intent.ACTION_POWER_CONNECTED,
                 Intent.ACTION_POWER_DISCONNECTED -> handleBatteryIntent(intent)
 
-                BluetoothDevice.ACTION_ACL_CONNECTED -> handleBluetoothEvent(intent, connected = true)
-                BluetoothDevice.ACTION_ACL_DISCONNECTED -> handleBluetoothEvent(intent, connected = false)
-                "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" -> handleBluetoothEvent(intent, connected = true)
+                BluetoothDevice.ACTION_ACL_CONNECTED ->
+                    handleBluetoothEvent(intent, connected = true, isBatteryUpdateOnly = false)
+                BluetoothDevice.ACTION_ACL_DISCONNECTED ->
+                    handleBluetoothEvent(intent, connected = false, isBatteryUpdateOnly = false)
+                "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" ->
+                    handleBluetoothEvent(intent, connected = true, isBatteryUpdateOnly = true)
             }
         }
     }
@@ -534,7 +543,11 @@ class SystemHardwareController(
     }
 
     @SuppressLint("MissingPermission")
-    private fun handleBluetoothEvent(intent: Intent, connected: Boolean) {
+    private fun handleBluetoothEvent(
+        intent: Intent,
+        connected: Boolean,
+        isBatteryUpdateOnly: Boolean
+    ) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -550,17 +563,51 @@ class SystemHardwareController(
         val address = device.address ?: return
         val id = "bt_$address"
         if (!connected) {
-            stateEngine.removeActivity(id)
+            lastBluetoothPopupElapsedMs.remove(address)
+            if (stateEngine.getActivity(id) != null) {
+                stateEngine.removeActivity(id)
+            }
             return
         }
 
-        val name = runCatching { device.name }.getOrNull().orEmpty().ifBlank { "Bluetooth Device" }
+        if (CardType.BLUETOOTH !in stateEngine.uiState.value.settings.enabledCardTypes) {
+            return
+        }
+
         val batteryFromIntent = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1)
         val battery = if (batteryFromIntent in 0..100) {
             batteryFromIntent
         } else {
             readBluetoothBatteryReflection(device)
         }
+
+        if (isBatteryUpdateOnly) {
+            val existing = stateEngine.getActivity(id) as? IslandActivity.Bluetooth ?: return
+            if (battery != null && battery != existing.batteryPercent) {
+                stateEngine.upsertActivity(existing.copy(batteryPercent = battery))
+            }
+            return
+        }
+
+        val name = runCatching { device.name }.getOrNull().orEmpty().ifBlank { "Bluetooth Device" }
+        val routes = getAvailableAudioRoutes()
+        val isAudioMajor = runCatching {
+            device.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO
+        }.getOrDefault(false)
+        val isConnectedAudioRoute = routes.any { route ->
+            route.kind != BluetoothDeviceKind.SPEAKER &&
+                route.name.equals(name, ignoreCase = true)
+        }
+        if (!isAudioMajor && !isConnectedAudioRoute) {
+            return
+        }
+
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val previousPopupElapsed = lastBluetoothPopupElapsedMs[address]
+        if (previousPopupElapsed != null && (nowElapsed - previousPopupElapsed) < bluetoothPopupCooldownMs) {
+            return
+        }
+        lastBluetoothPopupElapsedMs[address] = nowElapsed
 
         val kind = when {
             "buds" in name.lowercase() || "pods" in name.lowercase() -> BluetoothDeviceKind.EARBUDS
@@ -578,7 +625,7 @@ class SystemHardwareController(
                 batteryPercent = battery,
                 deviceKind = kind,
                 isConnected = true,
-                availableRoutes = getAvailableAudioRoutes()
+                availableRoutes = routes
             )
         )
     }

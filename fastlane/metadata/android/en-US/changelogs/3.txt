@@ -1,0 +1,7 @@
+v1.0.2 bug-fix & gesture release:
+- Add "Open Active App" gesture action so Long-Press (or Tap) jumps straight into the active card's app (media player, chat, navigation, timer, recorder, or download)
+- Add Shortcut App Picker in the Gestures tab when "Launch Selected App" is chosen
+- Fix Bluetooth broadcast storms: filter to audio devices with 60s reconnect cooldown and silently update battery levels without spawning popups
+- Protect open Pet mini-games, Quick Reply, and expanded cards from being hijacked by background transient popups
+- Float expanded Live Preview cards over the companion app so tabs never vanish or jump when cards expand
+- Improve Android 14-17 background launch reliability when opening notifications from the island

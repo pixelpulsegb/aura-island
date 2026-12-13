@@ -14,8 +14,8 @@ android {
         applicationId = "app.auraisland"
         minSdk = 31
         targetSdk = 35
-        versionCode = (project.findProperty("overrideVersionCode") as? String)?.toIntOrNull() ?: 2
-        versionName = "1.0.1"
+        versionCode = (project.findProperty("overrideVersionCode") as? String)?.toIntOrNull() ?: 3
+        versionName = "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

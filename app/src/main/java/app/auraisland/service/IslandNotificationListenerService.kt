@@ -118,11 +118,7 @@ class IslandNotificationListenerService : NotificationListenerService() {
                     is IslandAction.NotificationInvokeAction -> {
                         dispatchNotificationAction(action.notificationKey, action.actionIndex)
                     }
-                    is IslandAction.NotificationOpen -> {
-                        val sbn = liveNotifications[action.notificationKey]
-                        runCatching { sbn?.notification?.contentIntent?.send() }
-                        app.stateEngine.collapse()
-                    }
+                    is IslandAction.NotificationOpen -> openNotificationApp(action.notificationKey)
                     is IslandAction.NotificationDismiss -> {
                         runCatching { cancelNotification(action.notificationKey) }
                         removeByNotificationKey(action.notificationKey)
@@ -275,31 +271,45 @@ class IslandNotificationListenerService : NotificationListenerService() {
         AuraIslandApp.instance.stateEngine.upsertActivity(activity)
     }
 
+    private fun sendPendingIntentAllowBackground(pendingIntent: android.app.PendingIntent): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val opts = ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                )
+                .toBundle()
+            pendingIntent.send(this, 0, null, null, null, null, opts)
+        } else {
+            pendingIntent.send()
+        }
+    }.isSuccess
+
+    private fun launchPackageFromListener(pkg: String) {
+        if (pkg.isBlank()) return
+        packageManager.getLaunchIntentForPackage(pkg)?.let { launchIntent ->
+            launchIntent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+            )
+            runCatching { startActivity(launchIntent) }
+        }
+    }
+
     private fun openMediaApp(packageName: String) {
         val controller = resolveController(packageName)
         val sessionActivity = controller?.sessionActivity
-        var launched = false
-        if (sessionActivity != null) {
-            launched = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    val opts = ActivityOptions.makeBasic()
-                        .setPendingIntentBackgroundActivityStartMode(
-                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                        )
-                        .toBundle()
-                    sessionActivity.send(this, 0, null, null, null, null, opts)
-                } else {
-                    sessionActivity.send()
-                }
-            }.isSuccess
+        val launched = sessionActivity != null && sendPendingIntentAllowBackground(sessionActivity)
+        if (!launched) {
+            launchPackageFromListener(packageName)
         }
-        if (!launched && packageName.isNotBlank()) {
-            packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-                launchIntent.addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-                )
-                runCatching { startActivity(launchIntent) }
-            }
+        AuraIslandApp.instance.stateEngine.collapse()
+    }
+
+    private fun openNotificationApp(notificationKey: String) {
+        val sbn = liveNotifications[notificationKey]
+        val contentIntent = sbn?.notification?.contentIntent
+        val launched = contentIntent != null && sendPendingIntentAllowBackground(contentIntent)
+        if (!launched && sbn != null) {
+            launchPackageFromListener(sbn.packageName)
         }
         AuraIslandApp.instance.stateEngine.collapse()
     }

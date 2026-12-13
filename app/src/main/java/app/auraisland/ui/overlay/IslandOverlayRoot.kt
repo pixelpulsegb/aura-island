@@ -351,6 +351,7 @@ fun IslandOverlayRoot(
         }
         val baseTopPaddingDp = profile.offsetYDp + perchShiftDp
         val topPadding = when {
+            layerMode == OverlayLayerMode.CARDS_ONLY && isPreviewMode -> 86.dp
             layerMode == OverlayLayerMode.CARDS_ONLY -> (profile.offsetYDp + animatedPillHeight.value).dp
             isPreviewMode && (showPerchedPet || showBreakoutNow) -> 2.dp
             isPreviewMode -> 12.dp
@@ -360,7 +361,7 @@ fun IslandOverlayRoot(
         val xOffset = 0.dp
 
         val scrimAlpha by animateFloatAsState(
-            targetValue = if (isExpanded && !isPreviewMode && showCardsLayer) 0.28f else 0f,
+            targetValue = if (isExpanded && showCardsLayer && (layerMode == OverlayLayerMode.CARDS_ONLY || !isPreviewMode)) 0.32f else 0f,
             animationSpec = tween(durationMillis = 170),
             label = "islandScrimAlpha"
         )
@@ -602,7 +603,7 @@ fun IslandOverlayRoot(
                             .fillMaxWidth()
                             .padding(top = stackTopGap)
                             .then(
-                                if (!isPreviewMode) {
+                                if (!isPreviewMode || layerMode == OverlayLayerMode.CARDS_ONLY) {
                                     Modifier.verticalScroll(rememberScrollState())
                                 } else {
                                     Modifier

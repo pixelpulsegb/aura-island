@@ -450,4 +450,56 @@ class IslandStateEngineTest {
         runCurrent()
         assertEquals(IslandVisualState.IDLE, engine.uiState.value.visualState)
     }
+
+    @Test
+    fun activeAppPackageNameExtractsExpectedPackages() {
+        assertEquals(
+            "com.spotify.music",
+            IslandActivity.Media(packageName = "com.spotify.music", title = "T", artist = "A", isPlaying = true).activeAppPackageName()
+        )
+        assertEquals(
+            "com.whatsapp",
+            IslandActivity.Notification(id = "n", notificationKey = "k", packageName = "com.whatsapp", appName = "WA", title = "Hi", body = "Hey").activeAppPackageName()
+        )
+        assertEquals(
+            "com.google.android.apps.maps",
+            IslandActivity.Navigation(distanceText = "10m", instruction = "Turn", etaText = "1m", sourcePackage = "com.google.android.apps.maps").activeAppPackageName()
+        )
+        assertEquals(
+            null,
+            IslandActivity.Bluetooth(id = "bt", deviceName = "Buds", deviceAddress = "00:11").activeAppPackageName()
+        )
+    }
+
+    @Test
+    fun transientBluetoothDoesNotHijackExpandedPetHubOrDisabledBluetoothCard() = runTest {
+        val engine = IslandStateEngine(backgroundScope)
+        engine.setPetCompanionActive(true)
+        engine.openPetHub(petName = "Mochi", speciesId = "mochi_cat", accentArgb = 0xFFF6AD55L)
+        runCurrent()
+        assertEquals(IslandActivity.Pet.PET_HUB_ID, engine.uiState.value.primaryActivity?.id)
+
+        // Background Bluetooth connect arrives while user is inside Pet Hub mini-game
+        engine.upsertActivity(
+            IslandActivity.Bluetooth(id = "bt_1", deviceName = "Pixel Buds", deviceAddress = "AA:BB")
+        )
+        runCurrent()
+        assertEquals(IslandActivity.Pet.PET_HUB_ID, engine.uiState.value.primaryActivity?.id)
+        assertEquals(IslandVisualState.EXPANDED, engine.uiState.value.visualState)
+
+        // When Bluetooth popup auto-dismisses after 5s, Pet Hub remains expanded & open!
+        advanceTimeBy(6_000L)
+        runCurrent()
+        assertEquals(IslandActivity.Pet.PET_HUB_ID, engine.uiState.value.primaryActivity?.id)
+        assertEquals(IslandVisualState.EXPANDED, engine.uiState.value.visualState)
+
+        // If BLUETOOTH card type is disabled, upserting Bluetooth must never select it
+        engine.collapse()
+        engine.updateSettings(IslandSettings(enabledCardTypes = CardType.entries.toSet() - CardType.BLUETOOTH))
+        engine.upsertActivity(
+            IslandActivity.Bluetooth(id = "bt_2", deviceName = "Watch", deviceAddress = "CC:DD")
+        )
+        runCurrent()
+        assertEquals(null, engine.uiState.value.primaryActivity)
+    }
 }

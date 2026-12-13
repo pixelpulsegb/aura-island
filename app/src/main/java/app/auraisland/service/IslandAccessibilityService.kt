@@ -431,6 +431,7 @@ class IslandAccessibilityService : AccessibilityService() {
         app.hardwareController.performHaptic(app.stateEngine.uiState.value.settings.hapticPattern)
         when (action) {
             GestureAction.EXPAND_OR_COLLAPSE -> app.stateEngine.toggleExpanded()
+            GestureAction.OPEN_ACTIVE_APP -> openActiveActivityApp()
             GestureAction.TAKE_SCREENSHOT -> performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
             GestureAction.LOCK_SCREEN -> performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
             GestureAction.TOGGLE_FLASHLIGHT -> app.hardwareController.toggleFlashlight()
@@ -445,10 +446,7 @@ class IslandAccessibilityService : AccessibilityService() {
             GestureAction.LAUNCH_APP -> {
                 val pkg = app.stateEngine.uiState.value.settings.shortcutAppPackage
                 if (pkg.isNotBlank()) {
-                    packageManager.getLaunchIntentForPackage(pkg)?.let { launchIntent ->
-                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        runCatching { startActivity(launchIntent) }
-                    }
+                    launchAppPackage(pkg)
                 }
             }
             GestureAction.TOGGLE_PINNED_NOTE -> {
@@ -459,6 +457,59 @@ class IslandAccessibilityService : AccessibilityService() {
                 }
             }
             GestureAction.NONE -> Unit
+        }
+    }
+
+    private fun openActiveActivityApp() {
+        val app = AuraIslandApp.instance
+        val uiState = app.stateEngine.uiState.value
+        val active = uiState.primaryActivity
+        when (active) {
+            is IslandActivity.Media -> {
+                if (IslandNotificationListenerService.isConnected) {
+                    app.actionBus.emit(IslandAction.MediaOpenApp(active.packageName))
+                } else {
+                    launchAppPackage(active.packageName)
+                }
+            }
+            is IslandActivity.Notification -> {
+                if (IslandNotificationListenerService.isConnected && active.notificationKey.isNotBlank()) {
+                    app.actionBus.emit(IslandAction.NotificationOpen(active.notificationKey))
+                } else {
+                    launchAppPackage(active.packageName)
+                }
+            }
+            is IslandActivity.Progress -> {
+                if (IslandNotificationListenerService.isConnected && active.notificationKey.isNotBlank()) {
+                    app.actionBus.emit(IslandAction.NotificationOpen(active.notificationKey))
+                } else {
+                    launchAppPackage(active.sourcePackage)
+                }
+            }
+            is IslandActivity.CustomCard -> {
+                val uri = active.actionUri
+                if (!uri.isNullOrBlank()) {
+                    openExternalUri(uri)
+                } else {
+                    app.stateEngine.toggleExpanded()
+                }
+            }
+            is IslandActivity.Pet,
+            is IslandActivity.PinnedNote -> launchAppPackage(packageName)
+            null -> {
+                val fallbackPkg = uiState.settings.shortcutAppPackage
+                if (fallbackPkg.isNotBlank()) {
+                    launchAppPackage(fallbackPkg)
+                }
+            }
+            else -> {
+                val pkg = active.activeAppPackageName()
+                if (!pkg.isNullOrBlank()) {
+                    launchAppPackage(pkg)
+                } else {
+                    app.stateEngine.toggleExpanded()
+                }
+            }
         }
     }
 

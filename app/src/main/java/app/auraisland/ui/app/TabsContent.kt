@@ -1125,6 +1125,18 @@ fun GesturesAndHapticsTab(
     settings: IslandSettings,
     onUpdateSettings: ((IslandSettings) -> IslandSettings) -> Unit
 ) {
+    val context = LocalContext.current
+    val showShortcutAppPicker = settings.singleTapWhenIdle == GestureAction.LAUNCH_APP ||
+        settings.longPressAction == GestureAction.LAUNCH_APP
+    val installedApps by produceState<List<InstalledAppInfo>>(initialValue = emptyList(), context, showShortcutAppPicker) {
+        if (showShortcutAppPicker) {
+            value = withContext(Dispatchers.IO) {
+                PermissionHelper.loadLaunchableApps(context)
+            }
+        }
+    }
+    var appSearchQuery by remember { mutableStateOf("") }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -1154,6 +1166,12 @@ fun GesturesAndHapticsTab(
         item {
             ExpressiveCard {
                 Text("Long-Press Shortcut", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Tip: Pick \"Open Active App\" to jump straight into whichever app is currently active in the island.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1167,6 +1185,69 @@ fun GesturesAndHapticsTab(
                             label = { Text(action.label) },
                             leadingIcon = selectedCheckLeadingIcon(isSelected)
                         )
+                    }
+                }
+            }
+        }
+
+        if (showShortcutAppPicker) {
+            item {
+                ExpressiveCard {
+                    Text("Selected App Shortcut", style = MaterialTheme.typography.titleMedium)
+                    val selectedLabel = installedApps
+                        .firstOrNull { it.packageName == settings.shortcutAppPackage }
+                        ?.label
+                        ?: settings.shortcutAppPackage.takeIf { it.isNotBlank() }
+                        ?: "None chosen yet"
+                    Text(
+                        text = "Current: $selectedLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = appSearchQuery,
+                        onValueChange = { appSearchQuery = it },
+                        label = { Text("Search installed apps") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val filtered = installedApps.filter { info ->
+                        appSearchQuery.isBlank() ||
+                            info.label.contains(appSearchQuery, ignoreCase = true) ||
+                            info.packageName.contains(appSearchQuery, ignoreCase = true)
+                    }.take(12)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        filtered.forEach { appInfo ->
+                            val selected = settings.shortcutAppPackage == appInfo.packageName
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    )
+                                    .clickable {
+                                        onUpdateSettings { it.copy(shortcutAppPackage = appInfo.packageName) }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(appInfo.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                if (selected) {
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

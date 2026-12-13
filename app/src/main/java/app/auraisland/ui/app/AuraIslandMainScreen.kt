@@ -64,6 +64,7 @@ import app.auraisland.core.model.DisplayViewMode
 import app.auraisland.core.model.IslandSettings
 import app.auraisland.pet.PetStudioScreen
 import app.auraisland.ui.overlay.IslandOverlayRoot
+import app.auraisland.ui.overlay.OverlayLayerMode
 import kotlinx.coroutines.launch
 
 private data class NavTab(
@@ -265,6 +266,13 @@ fun AuraIslandMainScreen(
                         }
                     }
                 }
+                IslandOverlayRoot(
+                    stateEngine = app.stateEngine,
+                    actionBus = app.actionBus,
+                    petEngine = app.petEngine,
+                    isPreviewMode = true,
+                    layerMode = OverlayLayerMode.CARDS_ONLY
+                )
             }
         }
     }
@@ -333,7 +341,8 @@ private fun LiveIslandPreviewHeader(
                     stateEngine = app.stateEngine,
                     actionBus = app.actionBus,
                     petEngine = app.petEngine,
-                    isPreviewMode = true
+                    isPreviewMode = true,
+                    layerMode = OverlayLayerMode.PILL_ONLY
                 )
                 Text(
                     text = suppressedReason ?: "Live Preview • Tap, long-press, or swipe pill",

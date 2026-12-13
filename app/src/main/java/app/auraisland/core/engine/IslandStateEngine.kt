@@ -200,12 +200,28 @@ class IslandStateEngine(
                 dismissJobs.remove(enriched.id)?.cancel()
             }
         } else if (enriched is IslandActivity.QuickControl) {
+            if (!isActivityAllowed(enriched, currentSettings, _contextState.value)) {
+                return
+            }
             _selectedId.value = enriched.id
             expand(autoCollapseSec = 4)
             scheduleDismiss(enriched.id, enriched.autoDismissMillis ?: 4_000L)
         } else if (enriched.isTransient && enriched.autoDismissMillis != null) {
-            _selectedId.value = enriched.id
-            scheduleDismiss(enriched.id, enriched.autoDismissMillis!!)
+            if (!isActivityAllowed(enriched, currentSettings, _contextState.value)) {
+                return
+            }
+            // Never hijack an open Pet Hub/mini-game, Quick Reply, or already-expanded card
+            // when a background transient (e.g. Bluetooth or Charging) arrives.
+            val currentSelected = _selectedId.value
+            val isProtectingUserFocus = _isQuickReplyFocused.value ||
+                (_isExpanded.value && (currentSelected == IslandActivity.Pet.PET_HUB_ID || (currentSelected != null && currentSelected != enriched.id)))
+            val isSameUpdate = previous != null && previous.id == enriched.id
+            if (!isProtectingUserFocus && !isSameUpdate) {
+                _selectedId.value = enriched.id
+            }
+            if (!isSameUpdate || !dismissJobs.containsKey(enriched.id)) {
+                scheduleDismiss(enriched.id, enriched.autoDismissMillis!!)
+            }
         } else {
             dismissJobs.remove(enriched.id)?.cancel()
         }

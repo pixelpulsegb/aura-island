@@ -2,6 +2,7 @@ package app.auraisland.core.model
 
 enum class GestureAction(val label: String) {
     EXPAND_OR_COLLAPSE("Expand / Collapse Island"),
+    OPEN_ACTIVE_APP("Open Active App"),
     TAKE_SCREENSHOT("Take Screenshot"),
     TOGGLE_FLASHLIGHT("Toggle Flashlight"),
     CYCLE_RINGER_MODE("Cycle Sound / Vibrate / Silent"),

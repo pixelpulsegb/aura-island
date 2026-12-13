@@ -301,4 +301,20 @@ sealed interface IslandActivity {
             const val PET_MILESTONE_ID = "island_pet_milestone"
         }
     }
+
+    fun activeAppPackageName(): String? = when (this) {
+        is Media -> packageName.takeIf { it.isNotBlank() }
+        is Notification -> packageName.takeIf { it.isNotBlank() }
+        is Timer -> sourcePackage.takeIf { it.isNotBlank() }
+        is Navigation -> sourcePackage.takeIf { it.isNotBlank() }
+        is Progress -> sourcePackage.takeIf { it.isNotBlank() }
+        is Recorder -> sourcePackage.takeIf { it.isNotBlank() }
+        is Charging,
+        is Bluetooth,
+        is Flashlight,
+        is CustomCard,
+        is PinnedNote,
+        is QuickControl,
+        is Pet -> null
+    }
 }
