@@ -22,7 +22,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -96,6 +95,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.auraisland.AuraIslandApp
 import app.auraisland.core.engine.IslandAction
@@ -219,8 +219,21 @@ fun IslandOverlayRoot(
             else -> PetReactionMood.WALKING
         }
 
+        val accentColor by animateColorAsState(
+            targetValue = primary?.accentColorArgb?.let { Color(it) }
+                ?: if (petState.enabled) Color(petState.activeSpecies.accentArgb) else Color(0xFFD0BCFF),
+            animationSpec = ExpressiveMotion.effectsDefault(),
+            label = "islandAccent"
+        )
+
         val chargingRingColor by animateColorAsState(
             targetValue = when {
+                settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ->
+                    Color(settings.pillOutlineColorArgb)
+                settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY ->
+                    Color(settings.pillOutlineColorArgb)
+                settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT && (primary != null || petState.enabled) ->
+                    accentColor
                 charging.isFullOrDone || charging.batteryPercent >= 99 -> Color(0xFF00E676)
                 charging.isWireless -> Color(0xFFFFD54F)
                 charging.isFastCharging -> Color(0xFF39D98A)
@@ -267,13 +280,6 @@ fun IslandOverlayRoot(
         }
         val isChargeComplete = charging.isFullOrDone || charging.batteryPercent >= 100
 
-        val accentColor by animateColorAsState(
-            targetValue = primary?.accentColorArgb?.let { Color(it) }
-                ?: if (petState.enabled) Color(petState.activeSpecies.accentArgb) else Color(0xFFD0BCFF),
-            animationSpec = ExpressiveMotion.effectsDefault(),
-            label = "islandAccent"
-        )
-
         // Adaptive OLED Burn-In Protection: gradually dims persistent collapsed pill content
         // while static, and snaps cleanly back to full brightness on any interaction or update.
         val burnIn = settings.burnInProtection
@@ -297,16 +303,20 @@ fun IslandOverlayRoot(
             animationSpec = tween(durationMillis = if (isBurnInDimmed) 1600 else 220),
             label = "oledBurnInAlpha"
         )
+        val isCalibrationHighlight = !isPreviewMode && uiState.cutoutCalibrationGuideActive
         val staticOutlineColor: Color? = when {
+            isCalibrationHighlight -> Color(0xFF38BDF8)
             showChargingRing -> null
             settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT ->
-                accentColor.copy(alpha = 0.78f * oledAlpha)
+                accentColor.copy(alpha = 0.85f * oledAlpha)
             settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ->
-                Color(settings.pillOutlineColorArgb).copy(alpha = 0.88f * oledAlpha)
+                Color(settings.pillOutlineColorArgb).copy(alpha = 0.92f * oledAlpha)
             else -> null
         }
-        val pillOutlineBorder = staticOutlineColor?.let {
-            BorderStroke(settings.pillOutlineWidthDp.coerceIn(1f, 2.5f).dp, it)
+        val staticOutlineWidth = if (isCalibrationHighlight) {
+            2.dp
+        } else {
+            settings.pillOutlineWidthDp.coerceIn(1f, 2.5f).dp
         }
 
         val profile = uiState.activeProfile
@@ -360,19 +370,12 @@ fun IslandOverlayRoot(
 
         // Dual-window mode keeps the pill window permanently WRAP_CONTENT at fixed (x, y) so
         // WindowManager NEVER resizes or shifts the pill surface on expand/collapse -> zero flicker!
-        val perchShiftDp = if (!isPreviewMode && petState.enabled && petState.placementMode == PetPlacementMode.PERCHED) {
-            (PET_PERCH_HEADROOM_DP - profile.offsetYDp).coerceAtLeast(0f)
-        } else {
-            0f
-        }
-        val baseTopPaddingDp = profile.offsetYDp + perchShiftDp
         val topPadding = when {
             layerMode == OverlayLayerMode.CARDS_ONLY && isPreviewMode -> 86.dp
             layerMode == OverlayLayerMode.CARDS_ONLY -> (profile.offsetYDp + animatedPillHeight.value).dp
             isPreviewMode && (showPerchedPet || showBreakoutNow) -> 2.dp
             isPreviewMode -> 12.dp
-            showPerchedPet -> (baseTopPaddingDp - PET_PERCH_HEADROOM_DP).coerceAtLeast(0f).dp
-            else -> baseTopPaddingDp.dp
+            else -> profile.offsetYDp.dp
         }
         val xOffset = 0.dp
 
@@ -411,7 +414,7 @@ fun IslandOverlayRoot(
                     .fillMaxWidth()
                     .padding(top = topPadding, bottom = 8.dp)
             }
-            else -> Modifier.padding(top = topPadding)
+            else -> Modifier
         }
 
         Box(
@@ -427,141 +430,118 @@ fun IslandOverlayRoot(
                 var pillSwipeDownAccum by remember { mutableFloatStateOf(0f) }
 
                 if (showPillLayer) {
-                // 0. Optional Perched Island Pet walking & reacting along the top edge of the pill
-                if (showPerchedPet) {
-                    PetPerchTrack(
-                        petState = petState,
-                        pillWidthDp = animatedPillWidth,
-                        reactionMood = petReactionMood,
-                        oledAlpha = oledAlpha,
-                        activityPulse = petActivityPulse,
-                        isPreviewMode = isPreviewMode,
-                        onRequestBreakout = { petEngine.setBreakoutActive(true) },
-                        onTapPet = {
-                            actionBus.emit(IslandAction.PerformHaptic)
-                            stateEngine.openPetHub(
-                                petName = petState.petName,
-                                speciesId = petState.activeSpecies.id,
-                                accentArgb = petState.activeSpecies.accentArgb
-                            )
-                        },
-                        modifier = Modifier.offset(x = xOffset)
-                    )
-                }
-
-                // 1. Sleek Obsidian Camera-Cutout Capsule (WRAP_CONTENT window when collapsed -> never blocks shade swipes!)
                 val pillShape = RoundedCornerShape(pillCorner)
-                Box(
-                    modifier = if (showBreakoutNow) {
-                        Modifier
-                            .offset(x = xOffset)
-                            .width(animatedPillWidth + 16.dp)
-                            .height(animatedPillHeight + (PET_BREAKOUT_HALO_DP + 6f).dp)
-                    } else {
-                        Modifier.offset(x = xOffset)
-                    },
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .width(animatedPillWidth)
-                            .height(animatedPillHeight)
-                        .shadow(
-                            elevation = when {
-                                showChargingRing -> 8.dp
-                                staticOutlineColor != null -> 6.dp
-                                else -> 4.dp
-                            },
-                            shape = pillShape,
-                            ambientColor = when {
-                                showChargingRing -> chargingRingColor.copy(alpha = 0.4f)
-                                staticOutlineColor != null -> staticOutlineColor.copy(alpha = 0.35f)
-                                else -> Color.Black
-                            },
-                            spotColor = when {
-                                showChargingRing -> chargingRingColor.copy(alpha = 0.45f)
-                                staticOutlineColor != null -> staticOutlineColor.copy(alpha = 0.4f)
-                                else -> Color.Black
-                            }
-                        )
-                        .clip(pillShape)
-                        .drawChargingEdgeRing(
-                            enabled = showChargingRing,
-                            progress = animatedChargingProgress,
-                            cornerRadius = pillCorner,
-                            ringColor = chargingRingColor.copy(alpha = oledAlpha),
-                            pulse = chargingPulse,
-                            shimmer = chargingShimmer,
-                            isFullOrDone = isChargeComplete
-                        )
-                        .pointerInput(uiState.activeStack.size) {
-                            detectHorizontalDragGestures(
-                                onDragEnd = {
-                                    if (dragAccumX > 40f) {
-                                        actionBus.emit(IslandAction.PerformHaptic)
-                                        stateEngine.cycleActivity(-1)
-                                    } else if (dragAccumX < -40f) {
-                                        actionBus.emit(IslandAction.PerformHaptic)
-                                        stateEngine.cycleActivity(1)
-                                    }
-                                    dragAccumX = 0f
+                @Composable
+                fun PillSurfaceBlock(pillWrapperModifier: Modifier) {
+                    Box(
+                        modifier = pillWrapperModifier,
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .width(animatedPillWidth)
+                                .height(animatedPillHeight)
+                            .shadow(
+                                elevation = when {
+                                    showChargingRing -> 8.dp
+                                    staticOutlineColor != null -> 6.dp
+                                    else -> 4.dp
                                 },
-                                onHorizontalDrag = { _, dragAmount ->
-                                    dragAccumX += dragAmount
+                                shape = pillShape,
+                                ambientColor = when {
+                                    showChargingRing -> chargingRingColor.copy(alpha = 0.4f)
+                                    staticOutlineColor != null -> staticOutlineColor.copy(alpha = 0.35f)
+                                    else -> Color.Black
+                                },
+                                spotColor = when {
+                                    showChargingRing -> chargingRingColor.copy(alpha = 0.45f)
+                                    staticOutlineColor != null -> staticOutlineColor.copy(alpha = 0.4f)
+                                    else -> Color.Black
                                 }
                             )
-                        }
-                        .pointerInput(isExpanded) {
-                            if (!isExpanded && !isPreviewMode) {
-                                detectVerticalDragGestures(
+                            .clip(pillShape)
+                            .drawStaticPillOutline(
+                                enabled = staticOutlineColor != null,
+                                strokeWidthDp = staticOutlineWidth,
+                                cornerRadius = pillCorner,
+                                outlineColor = staticOutlineColor ?: Color.Transparent
+                            )
+                            .drawChargingEdgeRing(
+                                enabled = showChargingRing,
+                                progress = animatedChargingProgress,
+                                cornerRadius = pillCorner,
+                                ringColor = chargingRingColor.copy(alpha = oledAlpha),
+                                pulse = chargingPulse,
+                                shimmer = chargingShimmer,
+                                isFullOrDone = isChargeComplete
+                            )
+                            .pointerInput(uiState.activeStack.size) {
+                                detectHorizontalDragGestures(
                                     onDragEnd = {
-                                        if (pillSwipeDownAccum > 36f) {
-                                            actionBus.emit(IslandAction.OpenNotificationShade)
+                                        if (dragAccumX > 40f) {
+                                            actionBus.emit(IslandAction.PerformHaptic)
+                                            stateEngine.cycleActivity(-1)
+                                        } else if (dragAccumX < -40f) {
+                                            actionBus.emit(IslandAction.PerformHaptic)
+                                            stateEngine.cycleActivity(1)
                                         }
-                                        pillSwipeDownAccum = 0f
+                                        dragAccumX = 0f
                                     },
-                                    onVerticalDrag = { _, dragAmount ->
-                                        pillSwipeDownAccum += dragAmount
+                                    onHorizontalDrag = { _, dragAmount ->
+                                        dragAccumX += dragAmount
                                     }
                                 )
                             }
-                        }
-                        .semantics {
-                            contentDescription = when {
-                                primary is IslandActivity.Media -> "Dynamic Island, playing ${primary.title}"
-                                primary is IslandActivity.Notification -> "Dynamic Island, notification from ${primary.appName}"
-                                primary is IslandActivity.Pet -> "Dynamic Island, ${petState.petName} Island Pet"
-                                primary != null -> "Dynamic Island, active card"
-                                charging.isCharging -> "Dynamic Island, charging ${charging.batteryPercent} percent"
-                                else -> "Aura Dynamic Island"
-                            }
-                            role = Role.Button
-                        }
-                        .combinedClickable(
-                            onClickLabel = if (isExpanded) "Collapse Dynamic Island" else "Expand Dynamic Island",
-                            onLongClickLabel = "Run long-press shortcut",
-                            onClick = {
-                                actionBus.emit(IslandAction.PerformHaptic)
-                                when {
-                                    // Always expand the normal card structure (Media, Charging, Notifications, Timers)
-                                    // so tapping triggers your pet jumping onto that card instead of forcing the game open!
-                                    primary != null || charging.isCharging -> stateEngine.toggleExpanded()
-                                    showInsidePetIdle -> stateEngine.openPetHub(
-                                        petName = petState.petName,
-                                        speciesId = petState.activeSpecies.id,
-                                        accentArgb = petState.activeSpecies.accentArgb
+                            .pointerInput(isExpanded) {
+                                if (!isExpanded && !isPreviewMode) {
+                                    detectVerticalDragGestures(
+                                        onDragEnd = {
+                                            if (pillSwipeDownAccum > 36f) {
+                                                actionBus.emit(IslandAction.OpenNotificationShade)
+                                            }
+                                            pillSwipeDownAccum = 0f
+                                        },
+                                        onVerticalDrag = { _, dragAmount ->
+                                            pillSwipeDownAccum += dragAmount
+                                        }
                                     )
-                                    else -> actionBus.emit(IslandAction.ExecuteGesture(settings.singleTapWhenIdle))
                                 }
-                            },
-                            onLongClick = {
-                                actionBus.emit(IslandAction.ExecuteGesture(settings.longPressAction))
                             }
-                        ),
-                    color = PureIslandBlack,
-                    shape = pillShape,
-                    border = pillOutlineBorder
-                ) {
+                            .semantics {
+                                contentDescription = when {
+                                    primary is IslandActivity.Media -> "Dynamic Island, playing ${primary.title}"
+                                    primary is IslandActivity.Notification -> "Dynamic Island, notification from ${primary.appName}"
+                                    primary is IslandActivity.Pet -> "Dynamic Island, ${petState.petName} Island Pet"
+                                    primary != null -> "Dynamic Island, active card"
+                                    charging.isCharging -> "Dynamic Island, charging ${charging.batteryPercent} percent"
+                                    else -> "Aura Dynamic Island"
+                                }
+                                role = Role.Button
+                            }
+                            .combinedClickable(
+                                onClickLabel = if (isExpanded) "Collapse Dynamic Island" else "Expand Dynamic Island",
+                                onLongClickLabel = "Run long-press shortcut",
+                                onClick = {
+                                    actionBus.emit(IslandAction.PerformHaptic)
+                                    when {
+                                        // Always expand the normal card structure (Media, Charging, Notifications, Timers)
+                                        // so tapping triggers your pet jumping onto that card instead of forcing the game open!
+                                        primary != null || charging.isCharging -> stateEngine.toggleExpanded()
+                                        showInsidePetIdle -> stateEngine.openPetHub(
+                                            petName = petState.petName,
+                                            speciesId = petState.activeSpecies.id,
+                                            accentArgb = petState.activeSpecies.accentArgb
+                                        )
+                                        else -> actionBus.emit(IslandAction.ExecuteGesture(settings.singleTapWhenIdle))
+                                    }
+                                },
+                                onLongClick = {
+                                    actionBus.emit(IslandAction.ExecuteGesture(settings.longPressAction))
+                                }
+                            ),
+                        color = PureIslandBlack,
+                        shape = pillShape
+                    ) {
                     if (primary != null) {
                         // Keep UnifiedCompactPillContent mounted continuously so vinyl spin & layout
                         // NEVER reset or shift when the pet hops down into the expanded card!
@@ -611,6 +591,72 @@ fun IslandOverlayRoot(
                             onLapFinished = { petEngine.setBreakoutActive(false) },
                             modifier = Modifier.fillMaxSize()
                         )
+                    }
+                    }
+                }
+
+                val pillWrapperBaseModifier = if (showBreakoutNow) {
+                    Modifier
+                        .offset(x = xOffset)
+                        .width(animatedPillWidth + 16.dp)
+                        .height(animatedPillHeight + (PET_BREAKOUT_HALO_DP + 6f).dp)
+                } else {
+                    Modifier.offset(x = xOffset)
+                }
+
+                if (isPreviewMode) {
+                    if (showPerchedPet) {
+                        PetPerchTrack(
+                            petState = petState,
+                            pillWidthDp = animatedPillWidth,
+                            reactionMood = petReactionMood,
+                            oledAlpha = oledAlpha,
+                            activityPulse = petActivityPulse,
+                            isPreviewMode = true,
+                            onRequestBreakout = { petEngine.setBreakoutActive(true) },
+                            onTapPet = {
+                                actionBus.emit(IslandAction.PerformHaptic)
+                                stateEngine.openPetHub(
+                                    petName = petState.petName,
+                                    speciesId = petState.activeSpecies.id,
+                                    accentArgb = petState.activeSpecies.accentArgb
+                                )
+                            },
+                            modifier = Modifier.offset(x = xOffset)
+                        )
+                    }
+                    PillSurfaceBlock(pillWrapperBaseModifier)
+                } else {
+                    Box(contentAlignment = Alignment.TopCenter) {
+                        PillSurfaceBlock(
+                            Modifier
+                                .padding(top = topPadding)
+                                .then(pillWrapperBaseModifier)
+                        )
+                        if (showPerchedPet) {
+                            val perchTopDp = (profile.offsetYDp - PET_PERCH_HEADROOM_DP).coerceAtLeast(0f).dp
+                            PetPerchTrack(
+                                petState = petState,
+                                pillWidthDp = animatedPillWidth,
+                                reactionMood = petReactionMood,
+                                oledAlpha = oledAlpha,
+                                activityPulse = petActivityPulse,
+                                isPreviewMode = false,
+                                onRequestBreakout = { petEngine.setBreakoutActive(true) },
+                                onTapPet = {
+                                    actionBus.emit(IslandAction.PerformHaptic)
+                                    stateEngine.openPetHub(
+                                        petName = petState.petName,
+                                        speciesId = petState.activeSpecies.id,
+                                        accentArgb = petState.activeSpecies.accentArgb
+                                    )
+                                },
+                                modifier = Modifier
+                                    .padding(top = perchTopDp)
+                                    .offset(x = xOffset)
+                                    .zIndex(2f)
+                            )
+                        }
                     }
                 }
                 }
@@ -1010,6 +1056,59 @@ private fun CompactTrailingTelemetry(
     }
 }
 
+private fun buildPillPerimeterPath(
+    width: Float,
+    height: Float,
+    halfStroke: Float,
+    cornerRadiusPx: Float
+): android.graphics.Path? {
+    val left = halfStroke
+    val top = halfStroke
+    val right = width - halfStroke
+    val bottom = height - halfStroke
+    if (right <= left || bottom <= top) return null
+
+    val maxRadius = minOf((right - left) / 2f, (bottom - top) / 2f)
+    val r = cornerRadiusPx.coerceAtMost(maxRadius)
+    val midX = (left + right) / 2f
+
+    return android.graphics.Path().apply {
+        moveTo(midX, top)
+        lineTo(right - r, top)
+        arcTo(AndroidRectF(right - 2f * r, top, right, top + 2f * r), -90f, 90f, false)
+        lineTo(right, bottom - r)
+        arcTo(AndroidRectF(right - 2f * r, bottom - 2f * r, right, bottom), 0f, 90f, false)
+        lineTo(left + r, bottom)
+        arcTo(AndroidRectF(left, bottom - 2f * r, left + 2f * r, bottom), 90f, 90f, false)
+        lineTo(left, top + r)
+        arcTo(AndroidRectF(left, top, left + 2f * r, top + 2f * r), 180f, 90f, false)
+        lineTo(midX, top)
+        close()
+    }
+}
+
+private fun Modifier.drawStaticPillOutline(
+    enabled: Boolean,
+    strokeWidthDp: Dp,
+    cornerRadius: Dp,
+    outlineColor: Color
+): Modifier = drawWithContent {
+    drawContent()
+    if (!enabled || outlineColor.alpha <= 0.01f) return@drawWithContent
+    val strokePx = strokeWidthDp.toPx()
+    val perimeter = buildPillPerimeterPath(
+        width = size.width,
+        height = size.height,
+        halfStroke = strokePx / 2f,
+        cornerRadiusPx = cornerRadius.toPx()
+    ) ?: return@drawWithContent
+    drawPath(
+        path = perimeter.asComposePath(),
+        color = outlineColor,
+        style = Stroke(width = strokePx)
+    )
+}
+
 /**
  * Draws an AMOLED-safe breathing & shimmering charging progress bar along the outer edge of the
  * camera-cutout island capsule (clockwise from 12 o'clock). Gently modulates luminance, stroke
@@ -1040,30 +1139,12 @@ private fun Modifier.drawChargingEdgeRing(
     }
     val strokeDp = 2.0f + 0.5f * pulse
     val strokePx = strokeDp.dp.toPx()
-    val halfStroke = strokePx / 2f
-    val left = halfStroke
-    val top = halfStroke
-    val right = size.width - halfStroke
-    val bottom = size.height - halfStroke
-    if (right <= left || bottom <= top) return@drawWithContent
-
-    val maxRadius = minOf((right - left) / 2f, (bottom - top) / 2f)
-    val r = cornerRadius.toPx().coerceAtMost(maxRadius)
-    val midX = (left + right) / 2f
-
-    val perimeter = android.graphics.Path().apply {
-        moveTo(midX, top)
-        lineTo(right - r, top)
-        arcTo(AndroidRectF(right - 2f * r, top, right, top + 2f * r), -90f, 90f, false)
-        lineTo(right, bottom - r)
-        arcTo(AndroidRectF(right - 2f * r, bottom - 2f * r, right, bottom), 0f, 90f, false)
-        lineTo(left + r, bottom)
-        arcTo(AndroidRectF(left, bottom - 2f * r, left + 2f * r, bottom), 90f, 90f, false)
-        lineTo(left, top + r)
-        arcTo(AndroidRectF(left, top, left + 2f * r, top + 2f * r), 180f, 90f, false)
-        lineTo(midX, top)
-        close()
-    }
+    val perimeter = buildPillPerimeterPath(
+        width = size.width,
+        height = size.height,
+        halfStroke = strokePx / 2f,
+        cornerRadiusPx = cornerRadius.toPx()
+    ) ?: return@drawWithContent
 
     // Ultra-faint uncharged track (also breathes with pulse to prevent static burn-in)
     drawPath(

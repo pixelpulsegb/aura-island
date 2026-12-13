@@ -104,6 +104,81 @@ class NotificationParsersTest {
         assertEquals("Lap", timer.actions[1].title)
     }
 
+    @Test
+    fun runningStopwatchSyncsWithChronometerBaseWallMillisEvenWhenWhenMillisIsNow() {
+        val now = 1_000_000L
+        val actualElapsed = 83_000L // 01:23 already elapsed in Google Clock
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|99|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Stopwatch",
+                whenMillis = now, // OEM/Clock notification.when is misleading
+                isOngoing = true,
+                chronometerBaseWallMillis = now - actualElapsed,
+                chronometerIsCountDownOverride = false,
+                actions = listOf(app.auraisland.core.model.NotificationActionItem(0, "Pause")),
+                nowMillis = now
+            )
+        )
+        assertTrue(result is IslandActivity.Timer)
+        val timer = result as IslandActivity.Timer
+        assertTrue(timer.isStopwatch)
+        assertEquals(now - actualElapsed, timer.baseElapsedMillis)
+        assertEquals(false, timer.isPaused)
+    }
+
+    @Test
+    fun pausedStopwatchWithResumeActionFreezesExactDisplayedTime() {
+        val now = 2_000_000L
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|99|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Stopwatch",
+                whenMillis = now,
+                isOngoing = true,
+                remoteViewsTexts = listOf("01:42", "Lap 2"),
+                actions = listOf(
+                    app.auraisland.core.model.NotificationActionItem(0, "Resume"),
+                    app.auraisland.core.model.NotificationActionItem(1, "Reset")
+                ),
+                nowMillis = now
+            )
+        )
+        assertTrue(result is IslandActivity.Timer)
+        val timer = result as IslandActivity.Timer
+        assertTrue(timer.isStopwatch)
+        assertTrue(timer.isPaused)
+        assertEquals(now - 102_000L, timer.baseElapsedMillis)
+    }
+
+    @Test
+    fun countdownTimerUsesChronometerCountDownOverrideAndEndTime() {
+        val now = 5_000_000L
+        val remaining = 180_000L
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|77|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Pizza",
+                isOngoing = true,
+                chronometerBaseWallMillis = now + remaining,
+                chronometerIsCountDownOverride = true,
+                actions = listOf(app.auraisland.core.model.NotificationActionItem(0, "Pause")),
+                nowMillis = now
+            )
+        )
+        assertTrue(result is IslandActivity.Timer)
+        val timer = result as IslandActivity.Timer
+        assertEquals(false, timer.isStopwatch)
+        assertEquals(now + remaining, timer.endTimeMillis)
+        assertEquals(remaining, timer.totalDurationMillis)
+    }
+
     private fun baseSnapshot(
         key: String = "0|pkg|1|null|1000",
         packageName: String = "com.example.app",
@@ -123,7 +198,10 @@ class NotificationParsersTest {
         canReply: Boolean = false,
         replyHint: String = "Reply…",
         actions: List<app.auraisland.core.model.NotificationActionItem> = emptyList(),
-        nowMillis: Long = 10_000L
+        nowMillis: Long = 10_000L,
+        chronometerBaseWallMillis: Long? = null,
+        chronometerIsCountDownOverride: Boolean? = null,
+        remoteViewsTexts: List<String> = emptyList()
     ) = RawNotificationSnapshot(
         key = key,
         packageName = packageName,
@@ -143,6 +221,9 @@ class NotificationParsersTest {
         canReply = canReply,
         replyHint = replyHint,
         actions = actions,
-        nowMillis = nowMillis
+        nowMillis = nowMillis,
+        chronometerBaseWallMillis = chronometerBaseWallMillis,
+        chronometerIsCountDownOverride = chronometerIsCountDownOverride,
+        remoteViewsTexts = remoteViewsTexts
     )
 }

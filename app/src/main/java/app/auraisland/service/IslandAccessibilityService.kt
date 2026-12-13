@@ -238,6 +238,9 @@ class IslandAccessibilityService : AccessibilityService() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             layoutInDisplayCutoutMode = cutoutMode
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+            }
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         val cardView = ComposeView(this).apply {
@@ -278,6 +281,9 @@ class IslandAccessibilityService : AccessibilityService() {
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             layoutInDisplayCutoutMode = cutoutMode
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+            }
         }
         val pillView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -338,12 +344,7 @@ class IslandAccessibilityService : AccessibilityService() {
                 val profile = uiState.activeProfile
                 val density = resources.displayMetrics.density
                 val xPx = (profile.offsetXDp * density).toInt()
-                val perchShiftDp = if (petState.enabled && petState.placementMode == PetPlacementMode.PERCHED) {
-                    (PET_PERCH_HEADROOM_DP - profile.offsetYDp).coerceAtLeast(0f)
-                } else {
-                    0f
-                }
-                val constYPx = -(perchShiftDp * density).toInt()
+                val constYPx = 0
 
                 if (isHidden) {
                     collapseHideCardJob?.cancel()

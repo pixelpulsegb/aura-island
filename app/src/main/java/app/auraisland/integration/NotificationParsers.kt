@@ -24,7 +24,10 @@ data class RawNotificationSnapshot(
     val canReply: Boolean,
     val replyHint: String,
     val actions: List<NotificationActionItem>,
-    val nowMillis: Long = System.currentTimeMillis()
+    val nowMillis: Long = System.currentTimeMillis(),
+    val chronometerBaseWallMillis: Long? = null,
+    val chronometerIsCountDownOverride: Boolean? = null,
+    val remoteViewsTexts: List<String> = emptyList()
 )
 
 object NotificationParsers {
@@ -36,7 +39,7 @@ object NotificationParsers {
         "com.here.app.maps"
     )
 
-    private val clockPackages = setOf(
+    internal val clockPackages = setOf(
         "com.google.android.deskclock",
         "com.sec.android.app.clockpackage",
         "com.android.deskclock",
@@ -88,21 +91,71 @@ object NotificationParsers {
 
         // 4. Clock / Timer / Stopwatch
         if (pkg in clockPackages || snapshot.category == "alarm" ||
-            (snapshot.usesChronometer && snapshot.isOngoing && ("timer" in combined || "stopwatch" in combined))
+            (snapshot.usesChronometer && snapshot.isOngoing && ("timer" in combined || "stopwatch" in combined)) ||
+            snapshot.chronometerBaseWallMillis != null
         ) {
-            val isStopwatch = "stopwatch" in combined || !snapshot.chronometerCountDown
+            val allTexts = buildList {
+                if (snapshot.title.isNotBlank()) add(snapshot.title)
+                if (snapshot.text.isNotBlank()) add(snapshot.text)
+                if (snapshot.subText.isNotBlank()) add(snapshot.subText)
+                addAll(snapshot.remoteViewsTexts)
+            }
+            val clockCombined = allTexts.joinToString(" ").lowercase()
+            val actionTitles = snapshot.actions.map { it.title.lowercase() }
+            val hasResumeAction = actionTitles.any { "resume" in it || "start" in it }
+            val hasPauseOrStopAction = actionTitles.any { "pause" in it || "stop" in it }
+            val isPaused = "paused" in clockCombined || (hasResumeAction && !hasPauseOrStopAction)
+
+            val isStopwatch = when {
+                "stopwatch" in clockCombined -> true
+                snapshot.chronometerIsCountDownOverride != null -> !snapshot.chronometerIsCountDownOverride
+                "timer" in clockCombined -> false
+                else -> !snapshot.chronometerCountDown
+            }
+
+            val parsedDisplayedMs = parseDisplayedDurationMillis(allTexts)
+            val effectiveBaseElapsedMillis = if (isStopwatch) {
+                when {
+                    isPaused -> parsedDisplayedMs?.let { snapshot.nowMillis - it }
+                        ?: snapshot.chronometerBaseWallMillis
+                        ?: snapshot.whenMillis.takeIf { it > 0L }
+                        ?: snapshot.nowMillis
+                    else -> snapshot.chronometerBaseWallMillis
+                        ?: parsedDisplayedMs?.let { snapshot.nowMillis - it }
+                        ?: snapshot.whenMillis.takeIf { it > 0L }
+                        ?: snapshot.nowMillis
+                }
+            } else {
+                0L
+            }
+
+            val effectiveEndTimeMillis = if (!isStopwatch) {
+                when {
+                    isPaused -> parsedDisplayedMs?.let { snapshot.nowMillis + it }
+                        ?: snapshot.chronometerBaseWallMillis
+                        ?: snapshot.whenMillis.takeIf { it > 0L }
+                        ?: snapshot.nowMillis
+                    else -> snapshot.chronometerBaseWallMillis
+                        ?: parsedDisplayedMs?.let { snapshot.nowMillis + it }
+                        ?: snapshot.whenMillis.takeIf { it > 0L }
+                        ?: snapshot.nowMillis
+                }
+            } else {
+                0L
+            }
+
             return IslandActivity.Timer(
                 id = "timer_${snapshot.key}",
                 label = snapshot.title.ifBlank { if (isStopwatch) "Stopwatch" else "Timer" },
                 isStopwatch = isStopwatch,
-                baseElapsedMillis = snapshot.whenMillis,
-                endTimeMillis = if (!isStopwatch) snapshot.whenMillis else 0L,
-                totalDurationMillis = if (!isStopwatch && snapshot.whenMillis > snapshot.nowMillis) {
-                    (snapshot.whenMillis - snapshot.nowMillis).coerceAtLeast(1000L)
+                baseElapsedMillis = effectiveBaseElapsedMillis,
+                endTimeMillis = effectiveEndTimeMillis,
+                totalDurationMillis = if (!isStopwatch && effectiveEndTimeMillis > snapshot.nowMillis) {
+                    (effectiveEndTimeMillis - snapshot.nowMillis).coerceAtLeast(1000L)
                 } else {
                     60_000L
                 },
-                isPaused = "paused" in combined,
+                isPaused = isPaused,
                 sourcePackage = pkg,
                 notificationKey = snapshot.key,
                 actions = snapshot.actions,
@@ -182,5 +235,22 @@ object NotificationParsers {
     private fun extractDistance(title: String, text: String): String {
         val regex = Regex("""\b\d+(?:\.\d+)?\s*(?:m|km|ft|mi)\b""", RegexOption.IGNORE_CASE)
         return regex.find(title)?.value ?: regex.find(text)?.value ?: "Nav"
+    }
+
+    internal fun parseDisplayedDurationMillis(texts: List<String>): Long? {
+        val regex = Regex("""(?<!\d)(\d{1,2}):(\d{2})(?::(\d{2}))?(?!\d)""")
+        for (raw in texts) {
+            val match = regex.find(raw) ?: continue
+            val g1 = match.groupValues[1].toLongOrNull() ?: continue
+            val g2 = match.groupValues[2].toLongOrNull() ?: continue
+            val g3 = match.groupValues[3].takeIf { it.isNotEmpty() }?.toLongOrNull()
+            val totalSeconds = if (g3 != null) {
+                g1 * 3600L + g2 * 60L + g3
+            } else {
+                g1 * 60L + g2
+            }
+            return totalSeconds * 1000L
+        }
+        return null
     }
 }

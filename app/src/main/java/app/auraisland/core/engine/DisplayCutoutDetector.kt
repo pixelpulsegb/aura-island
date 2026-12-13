@@ -128,38 +128,52 @@ object DisplayCutoutDetector {
             return fallbackNoCutout(statusBarTopPx.roundToInt(), safeDensity)
         }
 
-        val leftPx: Float
-        val topPx: Float
-        val widthPx: Float
-        val heightPx: Float
+        val rawLeftPx: Float
+        val rawTopPx: Float
+        val rawWidthPx: Float
+        val rawHeightPx: Float
 
         if (hasExact) {
-            leftPx = exactLeft!!
-            topPx = exactTop!!
-            widthPx = exactWidth!!
-            heightPx = exactHeight!!
+            rawLeftPx = exactLeft!!
+            rawTopPx = exactTop!!
+            rawWidthPx = exactWidth!!
+            rawHeightPx = exactHeight!!
         } else {
-            val rawW = topRectWidth!!
-            val rawH = topRectHeight!!
-            val rawTop = topRectTop!!
-            leftPx = topRectLeft!!
-            widthPx = rawW
-            // On punch-hole phones, boundingRectTop starts at y=0 (includes top bezel margin above lens!),
-            // so if it's taller than it is wide (narrow punch-hole column), estimate circular lens at bottom of rect.
-            // On wide pills or notches (rawW > rawH * 1.18f), preserve the ACTUAL rawH so we NEVER blow up height!
-            if (rawTop <= 2f && rawH > rawW * 1.15f && rawW <= 44f * safeDensity) {
-                heightPx = rawW
-                topPx = (rawTop + rawH - heightPx).coerceAtLeast(0f)
-            } else {
-                heightPx = rawH
-                topPx = rawTop.coerceAtLeast(0f)
-            }
+            rawLeftPx = topRectLeft!!
+            rawTopPx = topRectTop!!
+            rawWidthPx = topRectWidth!!
+            rawHeightPx = topRectHeight!!
         }
 
-        val rawWidthDp = widthPx / safeDensity
-        val rawHeightDp = heightPx / safeDensity
-        val topDp = topPx / safeDensity
-        val centerXDp = (leftPx + widthPx / 2f) / safeDensity
+        val leftPx = rawLeftPx
+        val sourceTopDp = rawTopPx.coerceAtLeast(0f) / safeDensity
+        val sourceWidthDp = rawWidthPx / safeDensity
+        val sourceHeightDp = rawHeightPx / safeDensity
+
+        // On Pixel and many Android 14-17 devices, DisplayCutout reports the top bezel margin down to
+        // the bottom of the circular punch-hole (top = 0dp, height ~42-52dp, width ~28-44dp).
+        // Treat narrow top-attached rects as a punch-hole rather than a top-edge notch!
+        val topDp: Float
+        val rawWidthDp: Float
+        val rawHeightDp: Float
+        val isCircularBezelPunchHole = sourceTopDp <= 3.5f &&
+            sourceWidthDp in 18f..56f &&
+            sourceHeightDp in 26f..64f &&
+            sourceWidthDp <= sourceHeightDp * 1.25f
+
+        if (isCircularBezelPunchHole) {
+            val lensSizeDp = minOf(sourceWidthDp, sourceHeightDp * 0.72f).coerceIn(22f, 34f)
+            val bottomDp = sourceTopDp + sourceHeightDp
+            rawWidthDp = lensSizeDp
+            rawHeightDp = lensSizeDp
+            topDp = (bottomDp - lensSizeDp - 1.5f).coerceAtLeast((bottomDp - lensSizeDp) / 2f)
+        } else {
+            rawWidthDp = sourceWidthDp
+            rawHeightDp = sourceHeightDp
+            topDp = sourceTopDp
+        }
+
+        val centerXDp = (leftPx / safeDensity) + (sourceWidthDp / 2f)
         val rawOffsetXDp = centerXDp - (screenWidthDp / 2f)
 
         val aspectRatio = rawWidthDp / rawHeightDp.coerceAtLeast(1f)

@@ -35,7 +35,8 @@ data class DeviceContextState(
     val isFoldableDevice: Boolean = false,
     val isUnfoldedInnerScreen: Boolean = false,
     val detectedCutoutSummary: String? = null,
-    val foregroundPackage: String = ""
+    val foregroundPackage: String = "",
+    val cutoutCalibrationGuideActive: Boolean = false
 ) {
     val activeViewMode: DisplayViewMode
         get() = when {
@@ -69,7 +70,8 @@ data class IslandUiState(
     val isFoldableDevice: Boolean = false,
     val detectedCutoutSummary: String? = null,
     val chargingState: ChargingOverlayState = ChargingOverlayState(),
-    val settings: IslandSettings = IslandSettings()
+    val settings: IslandSettings = IslandSettings(),
+    val cutoutCalibrationGuideActive: Boolean = false
 )
 
 class IslandStateEngine(
@@ -353,7 +355,8 @@ class IslandStateEngine(
                 isFoldableDevice = context.isFoldableDevice,
                 detectedCutoutSummary = context.detectedCutoutSummary,
                 chargingState = chargingState,
-                settings = settings
+                settings = settings,
+                cutoutCalibrationGuideActive = context.cutoutCalibrationGuideActive
             )
         }
 
@@ -368,7 +371,8 @@ class IslandStateEngine(
                 isFoldableDevice = context.isFoldableDevice,
                 detectedCutoutSummary = context.detectedCutoutSummary,
                 chargingState = chargingState,
-                settings = settings
+                settings = settings,
+                cutoutCalibrationGuideActive = context.cutoutCalibrationGuideActive
             )
         }
 
@@ -405,7 +409,8 @@ class IslandStateEngine(
                 isFoldableDevice = context.isFoldableDevice,
                 detectedCutoutSummary = context.detectedCutoutSummary,
                 chargingState = chargingState,
-                settings = settings
+                settings = settings,
+                cutoutCalibrationGuideActive = context.cutoutCalibrationGuideActive
             )
         }
 
@@ -441,7 +446,8 @@ class IslandStateEngine(
             isFoldableDevice = context.isFoldableDevice,
             detectedCutoutSummary = context.detectedCutoutSummary,
             chargingState = chargingState,
-            settings = settings
+            settings = settings,
+            cutoutCalibrationGuideActive = context.cutoutCalibrationGuideActive
         )
     }
 

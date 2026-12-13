@@ -95,4 +95,26 @@ class DisplayCutoutDetectorTest {
         assertEquals(0f, noCutout.offsetXDp, 0.1f)
         assertEquals(36f, noCutout.widthDp, 0.1f)
     }
+
+    @Test
+    fun detectsPixelPunchHoleWhenCutoutStartsAtTopZero() {
+        // Pixel Pro style: DisplayCutout bounds include bezel down from y=0 (38dp wide x 48dp tall)
+        val result = DisplayCutoutDetector.analyzeGeometry(
+            topRectLeft = 561f,
+            topRectTop = 0f,
+            topRectWidth = 114f,
+            topRectHeight = 144f,
+            exactLeft = 561f,
+            exactTop = 0f,
+            exactWidth = 114f,
+            exactHeight = 144f,
+            statusBarTopPx = 156f,
+            screenWidthPx = 1236f,
+            density = 3f
+        )
+        assertEquals(CutoutShapeKind.CENTER_PUNCH_HOLE, result.kind)
+        assertEquals(0f, result.offsetXDp, 0.1f)
+        assertTrue("Expected offsetYDp in 10..16dp, got ${result.offsetYDp}", result.offsetYDp in 10f..16f)
+        assertTrue("Expected compact heightDp <= 38dp, got ${result.heightDp}", result.heightDp <= 38f)
+    }
 }

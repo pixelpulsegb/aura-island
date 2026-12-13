@@ -41,8 +41,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -93,6 +96,18 @@ fun AuraIslandMainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val useNavigationRail = LocalConfiguration.current.screenWidthDp >= 600
     var selectedTab by remember { mutableIntStateOf(0) }
+    var cutoutGuideEnabled by remember { mutableStateOf(true) }
+
+    LaunchedEffect(selectedTab, cutoutGuideEnabled) {
+        app.stateEngine.updateContext {
+            it.copy(cutoutCalibrationGuideActive = (selectedTab == 1 && cutoutGuideEnabled))
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            app.stateEngine.updateContext { it.copy(cutoutCalibrationGuideActive = false) }
+        }
+    }
 
     BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
 
@@ -221,6 +236,9 @@ fun AuraIslandMainScreen(
                                 activeViewMode = uiState.activeViewMode,
                                 isFoldableDevice = uiState.isFoldableDevice,
                                 detectedCutoutSummary = uiState.detectedCutoutSummary,
+                                app = app,
+                                cutoutGuideEnabled = cutoutGuideEnabled,
+                                onToggleCutoutGuide = { cutoutGuideEnabled = it },
                                 onUpdateSettings = updateSettings,
                                 onAutoDetectCutout = onAutoDetectCutout,
                                 onShowMessage = showMessage

@@ -97,7 +97,7 @@ data class IslandSettings(
     // Charging edge progress ring & custom pill outline
     val showChargingEdgeRing: Boolean = true,
     val pillOutlineMode: PillOutlineMode = PillOutlineMode.CHARGING_ONLY,
-    val pillOutlineColorArgb: Long = 0xFFD0BCFFL,
+    val pillOutlineColorArgb: Long = 0xFF4ADE80L,
     val pillOutlineWidthDp: Float = 1.5f,
 
     // Appearance & OLED protection

@@ -19,6 +19,12 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Chronometer
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import android.widget.TextView
 import androidx.palette.graphics.Palette
 import app.auraisland.AuraIslandApp
 import app.auraisland.core.engine.IslandAction
@@ -232,6 +238,16 @@ class IslandNotificationListenerService : NotificationListenerService() {
             )
         }
 
+        val nowMillis = System.currentTimeMillis()
+        val clockExtract = if (sbn.packageName in NotificationParsers.clockPackages ||
+            notification.category == Notification.CATEGORY_ALARM ||
+            usesChronometer
+        ) {
+            extractClockRemoteViewsData(sbn.packageName, notification, nowMillis)
+        } else {
+            null
+        }
+
         val appName = resolveAppName(sbn.packageName)
         val snapshot = RawNotificationSnapshot(
             key = sbn.key,
@@ -251,7 +267,11 @@ class IslandNotificationListenerService : NotificationListenerService() {
             whenMillis = notification.`when`,
             canReply = canReply,
             replyHint = replyHint,
-            actions = actionItems
+            actions = actionItems,
+            nowMillis = nowMillis,
+            chronometerBaseWallMillis = clockExtract?.baseWallMillis,
+            chronometerIsCountDownOverride = clockExtract?.isCountDown,
+            remoteViewsTexts = clockExtract?.texts.orEmpty()
         )
 
         val parsed = NotificationParsers.parse(snapshot)
@@ -557,6 +577,69 @@ class IslandNotificationListenerService : NotificationListenerService() {
     private fun updateDndState(filter: Int) {
         val dndActive = filter != INTERRUPTION_FILTER_ALL && filter != INTERRUPTION_FILTER_UNKNOWN
         AuraIslandApp.instance.stateEngine.updateContext { it.copy(isDndActive = dndActive) }
+    }
+
+    private data class ClockRemoteViewsExtract(
+        val baseWallMillis: Long?,
+        val isCountDown: Boolean?,
+        val texts: List<String>
+    )
+
+    private fun extractClockRemoteViewsData(
+        pkg: String,
+        notification: Notification,
+        nowMillis: Long
+    ): ClockRemoteViewsExtract? {
+        @Suppress("DEPRECATION")
+        val viewsToInspect: List<RemoteViews> = listOfNotNull(
+            notification.bigContentView,
+            notification.contentView
+        )
+        if (viewsToInspect.isEmpty()) return null
+
+        val remoteContext = runCatching {
+            createPackageContext(pkg, Context.CONTEXT_IGNORE_SECURITY)
+        }.getOrElse { this }
+
+        var foundBaseWall: Long? = null
+        var foundCountDown: Boolean? = null
+        val collectedTexts = mutableListOf<String>()
+        val elapsedNow = SystemClock.elapsedRealtime()
+
+        for (rv in viewsToInspect) {
+            runCatching {
+                val root = rv.apply(remoteContext, FrameLayout(remoteContext))
+                val queue = ArrayDeque<View>()
+                queue.add(root)
+                while (queue.isNotEmpty()) {
+                    val v = queue.removeFirst()
+                    when (v) {
+                        is Chronometer -> {
+                            val baseWall = nowMillis - (elapsedNow - v.base)
+                            if (foundBaseWall == null) {
+                                foundBaseWall = baseWall
+                                foundCountDown = v.isCountDown
+                            }
+                            v.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { collectedTexts += it }
+                        }
+                        is TextView -> {
+                            v.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { collectedTexts += it }
+                        }
+                    }
+                    if (v is ViewGroup) {
+                        for (i in 0 until v.childCount) {
+                            queue.add(v.getChildAt(i))
+                        }
+                    }
+                }
+            }
+        }
+
+        return ClockRemoteViewsExtract(
+            baseWallMillis = foundBaseWall,
+            isCountDown = foundCountDown,
+            texts = collectedTexts.distinct()
+        )
     }
 
     private fun resolveAppName(pkg: String): String = runCatching {

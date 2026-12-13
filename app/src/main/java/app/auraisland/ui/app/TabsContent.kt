@@ -1531,6 +1531,9 @@ fun CutoutTunerTab(
     activeViewMode: DisplayViewMode,
     isFoldableDevice: Boolean,
     detectedCutoutSummary: String? = null,
+    app: AuraIslandApp? = null,
+    cutoutGuideEnabled: Boolean = true,
+    onToggleCutoutGuide: (Boolean) -> Unit = {},
     onUpdateSettings: ((IslandSettings) -> IslandSettings) -> Unit,
     onAutoDetectCutout: (DisplayViewMode) -> Unit,
     onShowMessage: (String) -> Unit = {}
@@ -1542,6 +1545,9 @@ fun CutoutTunerTab(
     val availableModes = remember(isFoldableDevice) {
         if (isFoldableDevice) DisplayViewMode.entries
         else listOf(DisplayViewMode.PORTRAIT, DisplayViewMode.LANDSCAPE)
+    }
+    val chargingPreviewState = app?.let {
+        it.stateEngine.uiState.collectAsStateWithLifecycle().value.chargingState
     }
 
     LazyColumn(
@@ -1569,7 +1575,7 @@ fun CutoutTunerTab(
                         Text("Pill Outline Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                     val previewDotColor = when (settings.pillOutlineMode) {
-                        PillOutlineMode.CHARGING_ONLY -> Color(0xFF4ADE80)
+                        PillOutlineMode.CHARGING_ONLY -> Color(settings.pillOutlineColorArgb)
                         PillOutlineMode.DYNAMIC_ACCENT -> Color(0xFFD0BCFF)
                         PillOutlineMode.CUSTOM_COLOR -> Color(settings.pillOutlineColorArgb)
                         PillOutlineMode.OFF -> MaterialTheme.colorScheme.outlineVariant
@@ -1619,16 +1625,50 @@ fun CutoutTunerTab(
                     }
                 }
 
-                if (settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR) {
+                if (settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ||
+                    settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY
+                ) {
                     Spacer(Modifier.height(12.dp))
                     val activePreset = PillOutlineColorPresets.firstOrNull {
                         it.argb == settings.pillOutlineColorArgb
                     }
-                    Text(
-                        text = "Swatch: ${activePreset?.name ?: "Custom"}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY) {
+                                "Charging Ring Color: ${activePreset?.name ?: "Custom"}"
+                            } else {
+                                "Outline Color: ${activePreset?.name ?: "Custom"}"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY && app != null) {
+                            val isPreviewCharging = chargingPreviewState?.isCharging == true
+                            AssistChip(
+                                onClick = {
+                                    if (isPreviewCharging) {
+                                        app.stateEngine.updateChargingState(ChargingOverlayState(isCharging = false))
+                                    } else {
+                                        app.stateEngine.updateChargingState(
+                                            ChargingOverlayState(
+                                                isCharging = true,
+                                                batteryPercent = 76,
+                                                isFastCharging = true,
+                                                chargeTimeRemainingMillis = 24 * 60_000L
+                                            )
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(if (isPreviewCharging) "Hide Ring Preview" else "Preview Charging")
+                                }
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1756,6 +1796,17 @@ fun CutoutTunerTab(
                         Text("Center X", maxLines = 1)
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                ToggleRow(
+                    title = "Light Top Bar & Cutout Alignment Guide",
+                    checked = cutoutGuideEnabled,
+                    onCheckedChange = onToggleCutoutGuide
+                )
+                Text(
+                    text = "Brightens the top status bar and highlights the pill contour while in the Look tab so you can easily align your camera cutout even in Dark Mode.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
