@@ -226,18 +226,19 @@ fun IslandOverlayRoot(
             label = "islandAccent"
         )
 
+        val smartChargingColor = when {
+            charging.isFullOrDone || charging.batteryPercent >= 99 -> Color(0xFF00E676)
+            charging.isWireless -> Color(0xFFFFD54F)
+            charging.isFastCharging -> Color(0xFF39D98A)
+            else -> Color(0xFF4ADE80)
+        }
         val chargingRingColor by animateColorAsState(
             targetValue = when {
-                settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ->
+                !settings.pillOutlineUseDynamicColor ->
                     Color(settings.pillOutlineColorArgb)
-                settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY ->
-                    Color(settings.pillOutlineColorArgb)
-                settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT && (primary != null || petState.enabled) ->
+                settings.pillOutlineMode == PillOutlineMode.ALWAYS_ON && (primary != null || petState.enabled) ->
                     accentColor
-                charging.isFullOrDone || charging.batteryPercent >= 99 -> Color(0xFF00E676)
-                charging.isWireless -> Color(0xFFFFD54F)
-                charging.isFastCharging -> Color(0xFF39D98A)
-                else -> Color(0xFF4ADE80)
+                else -> smartChargingColor
             },
             animationSpec = ExpressiveMotion.effectsDefault(),
             label = "chargingRingColor"
@@ -303,17 +304,21 @@ fun IslandOverlayRoot(
             animationSpec = tween(durationMillis = if (isBurnInDimmed) 1600 else 220),
             label = "oledBurnInAlpha"
         )
-        val isCalibrationHighlight = !isPreviewMode && uiState.cutoutCalibrationGuideActive
-        val staticOutlineColor: Color? = when {
-            isCalibrationHighlight -> Color(0xFF38BDF8)
+        val desiredStaticOutlineColor: Color? = when {
             showChargingRing -> null
-            settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT ->
+            settings.pillOutlineMode == PillOutlineMode.ALWAYS_ON && settings.pillOutlineUseDynamicColor ->
                 accentColor.copy(alpha = 0.85f * oledAlpha)
-            settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ->
+            settings.pillOutlineMode == PillOutlineMode.ALWAYS_ON ->
                 Color(settings.pillOutlineColorArgb).copy(alpha = 0.92f * oledAlpha)
             else -> null
         }
-        val staticOutlineWidth = if (isCalibrationHighlight) {
+        val useCalibrationFallback = !isPreviewMode &&
+            uiState.cutoutCalibrationGuideActive &&
+            !showChargingRing &&
+            desiredStaticOutlineColor == null
+        val staticOutlineColor: Color? = desiredStaticOutlineColor
+            ?: if (useCalibrationFallback) Color(0xFF38BDF8) else null
+        val staticOutlineWidth = if (useCalibrationFallback) {
             2.dp
         } else {
             settings.pillOutlineWidthDp.coerceIn(1f, 2.5f).dp

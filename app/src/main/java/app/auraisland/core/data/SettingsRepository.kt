@@ -42,6 +42,7 @@ class SettingsRepository(private val context: Context) {
         val VIEW_PROFILES = stringPreferencesKey("view_profiles_v1")
         val CHARGING_EDGE_RING = booleanPreferencesKey("show_charging_edge_ring")
         val PILL_OUTLINE_MODE = stringPreferencesKey("pill_outline_mode")
+        val PILL_OUTLINE_DYNAMIC = booleanPreferencesKey("pill_outline_use_dynamic_color")
         val PILL_OUTLINE_COLOR_ARGB = longPreferencesKey("pill_outline_color_argb")
         val PILL_OUTLINE_WIDTH_DP = floatPreferencesKey("pill_outline_width_dp")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -101,6 +102,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.VIEW_PROFILES] = encodeViewProfiles(next.viewProfiles)
             prefs[Keys.CHARGING_EDGE_RING] = next.showChargingEdgeRing
             prefs[Keys.PILL_OUTLINE_MODE] = next.pillOutlineMode.name
+            prefs[Keys.PILL_OUTLINE_DYNAMIC] = next.pillOutlineUseDynamicColor
             prefs[Keys.PILL_OUTLINE_COLOR_ARGB] = next.pillOutlineColorArgb
             prefs[Keys.PILL_OUTLINE_WIDTH_DP] = next.pillOutlineWidthDp
             prefs[Keys.THEME_MODE] = next.themeMode.name
@@ -165,6 +167,18 @@ class SettingsRepository(private val context: Context) {
         )
         val profiles = decodeViewProfiles(prefs[Keys.VIEW_PROFILES], fallbackProfiles)
 
+        val storedOutlineRaw = prefs[Keys.PILL_OUTLINE_MODE]
+        val (migratedOutlineMode, migratedUseDynamic) = when (storedOutlineRaw) {
+            "DYNAMIC_ACCENT" -> PillOutlineMode.ALWAYS_ON to true
+            "CUSTOM_COLOR" -> PillOutlineMode.ALWAYS_ON to false
+            else -> {
+                val parsed = storedOutlineRaw?.let { runCatching { PillOutlineMode.valueOf(it) }.getOrNull() }
+                    ?: default.pillOutlineMode
+                val dyn = prefs[Keys.PILL_OUTLINE_DYNAMIC] ?: default.pillOutlineUseDynamicColor
+                parsed to dyn
+            }
+        }
+
         return IslandSettings(
             islandEnabled = prefs[Keys.ISLAND_ENABLED] ?: default.islandEnabled,
             offsetXDp = offsetX,
@@ -177,9 +191,8 @@ class SettingsRepository(private val context: Context) {
             pillHeightBoostDp = (prefs[Keys.PILL_HEIGHT_BOOST] ?: default.pillHeightBoostDp).coerceIn(0f, 16f),
             viewProfiles = profiles,
             showChargingEdgeRing = prefs[Keys.CHARGING_EDGE_RING] ?: default.showChargingEdgeRing,
-            pillOutlineMode = prefs[Keys.PILL_OUTLINE_MODE]
-                ?.let { runCatching { PillOutlineMode.valueOf(it) }.getOrNull() }
-                ?: default.pillOutlineMode,
+            pillOutlineMode = migratedOutlineMode,
+            pillOutlineUseDynamicColor = migratedUseDynamic,
             pillOutlineColorArgb = prefs[Keys.PILL_OUTLINE_COLOR_ARGB] ?: default.pillOutlineColorArgb,
             pillOutlineWidthDp = (prefs[Keys.PILL_OUTLINE_WIDTH_DP] ?: default.pillOutlineWidthDp).coerceIn(1f, 2.5f),
             themeMode = prefs[Keys.THEME_MODE]

@@ -61,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1549,6 +1550,15 @@ fun CutoutTunerTab(
     val chargingPreviewState = app?.let {
         it.stateEngine.uiState.collectAsStateWithLifecycle().value.chargingState
     }
+    var isPreviewingCharging by remember { mutableStateOf(false) }
+
+    DisposableEffect(app) {
+        onDispose {
+            if (isPreviewingCharging) {
+                app?.hardwareController?.syncRealBatteryState()
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1574,11 +1584,11 @@ fun CutoutTunerTab(
                         )
                         Text("Pill Outline Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
-                    val previewDotColor = when (settings.pillOutlineMode) {
-                        PillOutlineMode.CHARGING_ONLY -> Color(settings.pillOutlineColorArgb)
-                        PillOutlineMode.DYNAMIC_ACCENT -> Color(0xFFD0BCFF)
-                        PillOutlineMode.CUSTOM_COLOR -> Color(settings.pillOutlineColorArgb)
-                        PillOutlineMode.OFF -> MaterialTheme.colorScheme.outlineVariant
+                    val previewDotColor = when {
+                        settings.pillOutlineMode == PillOutlineMode.OFF -> MaterialTheme.colorScheme.outlineVariant
+                        settings.pillOutlineUseDynamicColor && settings.pillOutlineMode == PillOutlineMode.ALWAYS_ON -> Color(0xFFD0BCFF)
+                        settings.pillOutlineUseDynamicColor -> Color(0xFF4ADE80)
+                        else -> Color(settings.pillOutlineColorArgb)
                     }
                     Box(
                         modifier = Modifier
@@ -1605,6 +1615,10 @@ fun CutoutTunerTab(
                         FilterChip(
                             selected = isSelected,
                             onClick = {
+                                if (mode != PillOutlineMode.CHARGING_ONLY && isPreviewingCharging) {
+                                    isPreviewingCharging = false
+                                    app?.hardwareController?.syncRealBatteryState()
+                                }
                                 onUpdateSettings { s ->
                                     when (mode) {
                                         PillOutlineMode.OFF -> s.copy(
@@ -1615,7 +1629,10 @@ fun CutoutTunerTab(
                                             pillOutlineMode = mode,
                                             showChargingEdgeRing = true
                                         )
-                                        else -> s.copy(pillOutlineMode = mode)
+                                        PillOutlineMode.ALWAYS_ON -> s.copy(
+                                            pillOutlineMode = mode,
+                                            showChargingEdgeRing = true
+                                        )
                                     }
                                 }
                             },
@@ -1625,9 +1642,7 @@ fun CutoutTunerTab(
                     }
                 }
 
-                if (settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ||
-                    settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY
-                ) {
+                if (settings.pillOutlineMode != PillOutlineMode.OFF) {
                     Spacer(Modifier.height(12.dp))
                     val activePreset = PillOutlineColorPresets.firstOrNull {
                         it.argb == settings.pillOutlineColorArgb
@@ -1638,8 +1653,8 @@ fun CutoutTunerTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY) {
-                                "Charging Ring Color: ${activePreset?.name ?: "Custom"}"
+                            text = if (settings.pillOutlineUseDynamicColor) {
+                                "Outline Color: Dynamic"
                             } else {
                                 "Outline Color: ${activePreset?.name ?: "Custom"}"
                             },
@@ -1647,12 +1662,14 @@ fun CutoutTunerTab(
                             color = MaterialTheme.colorScheme.primary
                         )
                         if (settings.pillOutlineMode == PillOutlineMode.CHARGING_ONLY && app != null) {
-                            val isPreviewCharging = chargingPreviewState?.isCharging == true
+                            val isShowingRingPreview = isPreviewingCharging || chargingPreviewState?.isCharging == true
                             AssistChip(
                                 onClick = {
-                                    if (isPreviewCharging) {
-                                        app.stateEngine.updateChargingState(ChargingOverlayState(isCharging = false))
+                                    if (isPreviewingCharging || chargingPreviewState?.isCharging == true) {
+                                        isPreviewingCharging = false
+                                        app.hardwareController.syncRealBatteryState()
                                     } else {
+                                        isPreviewingCharging = true
                                         app.stateEngine.updateChargingState(
                                             ChargingOverlayState(
                                                 isCharging = true,
@@ -1664,7 +1681,7 @@ fun CutoutTunerTab(
                                     }
                                 },
                                 label = {
-                                    Text(if (isPreviewCharging) "Hide Ring Preview" else "Preview Charging")
+                                    Text(if (isShowingRingPreview) "Hide Preview" else "Preview Charging")
                                 }
                             )
                         }
@@ -1672,10 +1689,21 @@ fun CutoutTunerTab(
                     Spacer(Modifier.height(8.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
+                        FilterChip(
+                            selected = settings.pillOutlineUseDynamicColor,
+                            onClick = {
+                                onUpdateSettings { it.copy(pillOutlineUseDynamicColor = true) }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text("Dynamic") },
+                            leadingIcon = selectedCheckLeadingIcon(settings.pillOutlineUseDynamicColor)
+                        )
                         PillOutlineColorPresets.forEach { preset ->
-                            val selected = settings.pillOutlineColorArgb == preset.argb
+                            val selected = !settings.pillOutlineUseDynamicColor &&
+                                settings.pillOutlineColorArgb == preset.argb
                             val swatchColor = Color(preset.argb)
                             Box(
                                 modifier = Modifier
@@ -1685,7 +1713,12 @@ fun CutoutTunerTab(
                                         selected = selected,
                                         role = Role.RadioButton,
                                         onClick = {
-                                            onUpdateSettings { it.copy(pillOutlineColorArgb = preset.argb) }
+                                            onUpdateSettings {
+                                                it.copy(
+                                                    pillOutlineUseDynamicColor = false,
+                                                    pillOutlineColorArgb = preset.argb
+                                                )
+                                            }
                                         }
                                     )
                                     .semantics {
@@ -1724,9 +1757,7 @@ fun CutoutTunerTab(
                     }
                 }
 
-                if (settings.pillOutlineMode == PillOutlineMode.CUSTOM_COLOR ||
-                    settings.pillOutlineMode == PillOutlineMode.DYNAMIC_ACCENT
-                ) {
+                if (settings.pillOutlineMode == PillOutlineMode.ALWAYS_ON) {
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = "Outline Thickness",

@@ -471,6 +471,17 @@ class SystemHardwareController(
         runCatching { vibrator.vibrate(effect) }
     }
 
+    fun syncRealBatteryState() {
+        val batteryIntent = runCatching {
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        if (batteryIntent != null) {
+            handleBatteryIntent(batteryIntent)
+        } else {
+            stateEngine.updateChargingState(ChargingOverlayState(isCharging = false))
+        }
+    }
+
     private fun handleBatteryIntent(intent: Intent) {
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
@@ -478,7 +489,7 @@ class SystemHardwareController(
             Intent.ACTION_POWER_DISCONNECTED -> false
             Intent.ACTION_POWER_CONNECTED -> true
             else -> status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                status == BatteryManager.BATTERY_STATUS_FULL ||
+                (status == BatteryManager.BATTERY_STATUS_FULL && plugged != 0) ||
                 plugged != 0
         }
         val isActivelyCharging = status == BatteryManager.BATTERY_STATUS_CHARGING

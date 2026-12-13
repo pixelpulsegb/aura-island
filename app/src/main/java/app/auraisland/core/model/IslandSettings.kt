@@ -31,9 +31,8 @@ enum class AppThemeMode(val label: String) {
 }
 
 enum class PillOutlineMode(val label: String, val description: String) {
-    CHARGING_ONLY("Charging Only", "Animated ring in your chosen color while charging; stealth black otherwise"),
-    DYNAMIC_ACCENT("Dynamic Accent", "Subtle AMOLED-safe outline matching the active card or pet"),
-    CUSTOM_COLOR("Custom Color", "Choose a persistent custom color for the pill outline"),
+    CHARGING_ONLY("Charging Only", "Animated ring while charging; stealth black otherwise"),
+    ALWAYS_ON("Always On", "Subtle AMOLED-safe outline at all times; animates while charging"),
     OFF("Off", "Pure stealth black pill with no outline or charging ring")
 }
 
@@ -97,6 +96,7 @@ data class IslandSettings(
     // Charging edge progress ring & custom pill outline
     val showChargingEdgeRing: Boolean = true,
     val pillOutlineMode: PillOutlineMode = PillOutlineMode.CHARGING_ONLY,
+    val pillOutlineUseDynamicColor: Boolean = true,
     val pillOutlineColorArgb: Long = 0xFF4ADE80L,
     val pillOutlineWidthDp: Float = 1.5f,
 
