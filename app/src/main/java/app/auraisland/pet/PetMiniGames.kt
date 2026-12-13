@@ -304,7 +304,8 @@ fun SnackCatchMiniGame(
                         walkStep = if (isMoving && phase == MiniGamePhase.RUNNING) tick / 4 else 0,
                         sleeping = false,
                         blinking = phase == MiniGamePhase.GAME_OVER,
-                        flipX = game.facingLeft
+                        flipX = game.facingLeft,
+                        visualStyle = petState.visualStyle
                     )
                 }
             }
@@ -585,7 +586,8 @@ fun StarTapMiniGame(
                         pixelSize = 2.0.dp.toPx(),
                         walkStep = if (phase == MiniGamePhase.RUNNING) tick / 8 else 0,
                         sleeping = false,
-                        blinking = phase == MiniGamePhase.GAME_OVER
+                        blinking = phase == MiniGamePhase.GAME_OVER,
+                        visualStyle = petState.visualStyle
                     )
                 }
             }

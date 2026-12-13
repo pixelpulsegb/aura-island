@@ -9,8 +9,10 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -501,5 +503,58 @@ class IslandStateEngineTest {
         )
         runCurrent()
         assertEquals(null, engine.uiState.value.primaryActivity)
+    }
+
+    @Test
+    fun doneChargingDismissalStaysHiddenUntilUnpluggedOrChargingResumes() = runTest {
+        val engine = IslandStateEngine(backgroundScope)
+
+        // Charging reaches 100% / done -> card is visible and can expand
+        engine.updateChargingState(
+            ChargingOverlayState(isCharging = true, batteryPercent = 100, isFullOrDone = true)
+        )
+        runCurrent()
+        assertTrue(engine.uiState.value.chargingState.showChargingCard)
+        engine.expand()
+        runCurrent()
+        assertEquals(IslandVisualState.EXPANDED, engine.uiState.value.visualState)
+
+        // Dismiss Done charging card -> hides card & collapses
+        engine.dismissDoneChargingCard()
+        runCurrent()
+        assertFalse(engine.uiState.value.chargingState.showChargingCard)
+        assertEquals(IslandVisualState.IDLE, engine.uiState.value.visualState)
+
+        // Repeated done-charging broadcasts stay dismissed while plugged in
+        engine.updateChargingState(
+            ChargingOverlayState(isCharging = true, batteryPercent = 100, isFullOrDone = true)
+        )
+        runCurrent()
+        assertFalse(engine.uiState.value.chargingState.showChargingCard)
+
+        // Unplugging resets dismissal so next active charge surfaces normally
+        engine.updateChargingState(ChargingOverlayState(isCharging = false, batteryPercent = 100))
+        runCurrent()
+        assertFalse(engine.uiState.value.chargingState.isDoneChargingDismissed)
+
+        engine.updateChargingState(
+            ChargingOverlayState(isCharging = true, batteryPercent = 82, isFullOrDone = false)
+        )
+        runCurrent()
+        assertTrue(engine.uiState.value.chargingState.showChargingCard)
+
+        // Active charging below 100% also clears dismissal if battery drops while plugged
+        engine.updateChargingState(
+            ChargingOverlayState(isCharging = true, batteryPercent = 100, isFullOrDone = true)
+        )
+        engine.dismissDoneChargingCard()
+        runCurrent()
+        assertFalse(engine.uiState.value.chargingState.showChargingCard)
+
+        engine.updateChargingState(
+            ChargingOverlayState(isCharging = true, batteryPercent = 94, isFullOrDone = false)
+        )
+        runCurrent()
+        assertTrue(engine.uiState.value.chargingState.showChargingCard)
     }
 }

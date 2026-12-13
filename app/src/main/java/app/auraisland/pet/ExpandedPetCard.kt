@@ -163,6 +163,7 @@ fun ExpandedPetCard(
                 PixelPetSpriteView(
                     species = petState.activeSpecies,
                     accessory = petState.equippedAccessory,
+                    visualStyle = petState.visualStyle,
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -562,7 +563,8 @@ private fun IslandJumpMiniGame(
                         pixelSize = pxSize,
                         walkStep = if (phase == JumpGamePhase.RUNNING) tick / 5 else 0,
                         sleeping = false,
-                        blinking = phase == JumpGamePhase.GAME_OVER
+                        blinking = phase == JumpGamePhase.GAME_OVER,
+                        visualStyle = petState.visualStyle
                     )
                 }
             }
@@ -679,8 +681,52 @@ private fun PetStepShopPanel(
             )
         }
 
-        // Species strip
-        Text("Pixel Companions", color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        // Species strip + Pixel / Real style toggle
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Companions",
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PetVisualStyle.entries.forEach { style ->
+                    val selectedStyle = petState.visualStyle == style
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selectedStyle) accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                            .border(
+                                width = 1.dp,
+                                color = if (selectedStyle) accent else Color.White.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .selectable(
+                                selected = selectedStyle,
+                                role = Role.RadioButton,
+                                onClick = {
+                                    actionBus.emit(IslandAction.PerformHaptic)
+                                    petEngine.setVisualStyle(style)
+                                }
+                            )
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = style.label,
+                            color = if (selectedStyle) Color.White else Color.White.copy(alpha = 0.76f),
+                            fontSize = 11.sp,
+                            fontWeight = if (selectedStyle) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -730,6 +776,7 @@ private fun PetStepShopPanel(
                     PixelPetSpriteView(
                         species = species,
                         accessory = if (active) petState.equippedAccessory else PetAccessory.NONE,
+                        visualStyle = petState.visualStyle,
                         modifier = Modifier.size(32.dp)
                     )
                     Text(

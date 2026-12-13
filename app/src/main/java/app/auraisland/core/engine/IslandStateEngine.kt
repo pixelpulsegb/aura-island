@@ -54,8 +54,15 @@ data class ChargingOverlayState(
     val isWireless: Boolean = false,
     val temperatureC: Float? = null,
     val chargeTimeRemainingMillis: Long? = null,
-    val isFullOrDone: Boolean = false
-)
+    val isFullOrDone: Boolean = false,
+    val isDoneChargingDismissed: Boolean = false
+) {
+    val isDoneCharging: Boolean
+        get() = isCharging && (isFullOrDone || batteryPercent >= 100)
+
+    val showChargingCard: Boolean
+        get() = isCharging && !(isDoneCharging && isDoneChargingDismissed)
+}
 
 data class IslandUiState(
     val visualState: IslandVisualState = IslandVisualState.IDLE,
@@ -88,6 +95,8 @@ class IslandStateEngine(
 
     private val dismissJobs = ConcurrentHashMap<String, Job>()
     private var autoCollapseJob: Job? = null
+    @Volatile
+    private var doneChargingDismissed: Boolean = false
 
     val uiState: StateFlow<IslandUiState> = combine(
         _activities,
@@ -138,7 +147,17 @@ class IslandStateEngine(
     }
 
     fun updateChargingState(state: ChargingOverlayState) {
-        _chargingState.value = state
+        val resetDismissal = !state.isCharging || (!state.isFullOrDone && state.batteryPercent < 100)
+        if (resetDismissal) {
+            doneChargingDismissed = false
+        }
+        _chargingState.value = state.copy(isDoneChargingDismissed = doneChargingDismissed)
+    }
+
+    fun dismissDoneChargingCard() {
+        doneChargingDismissed = true
+        _chargingState.update { it.copy(isDoneChargingDismissed = true) }
+        removeActivity("charging_status")
     }
 
     fun updateSettings(newSettings: IslandSettings) {
@@ -239,7 +258,7 @@ class IslandStateEngine(
         val hasVisibleActivity = _activities.value.values.any {
             isActivityAllowed(it, _settings.value, _contextState.value)
         }
-        if (!hasVisibleActivity && !_chargingState.value.isCharging) {
+        if (!hasVisibleActivity && !_chargingState.value.showChargingCard) {
             autoCollapseJob?.cancel()
             _isQuickReplyFocused.value = false
             _isExpanded.value = false
@@ -252,7 +271,7 @@ class IslandStateEngine(
     }
 
     fun expand(autoCollapseSec: Int? = null) {
-        if (_activities.value.isEmpty() && !_chargingState.value.isCharging) return
+        if (_activities.value.isEmpty() && !_chargingState.value.showChargingCard) return
         _isExpanded.value = true
         autoCollapseJob?.cancel()
         if (autoCollapseSec != null && autoCollapseSec > 0) {
@@ -379,7 +398,10 @@ class IslandStateEngine(
         val orderMap = settings.cardOrder.withIndex().associate { (idx, type) -> type to idx }
 
         val filteredSorted = activitiesMap.values
-            .filter { activity -> isActivityAllowed(activity, settings, context) }
+            .filter { activity ->
+                isActivityAllowed(activity, settings, context) &&
+                    !(activity is IslandActivity.Charging && chargingState.isDoneCharging && chargingState.isDoneChargingDismissed)
+            }
             .sortedWith(
                 compareBy<IslandActivity>(
                     // QuickControls always surface first while open
@@ -398,7 +420,7 @@ class IslandStateEngine(
         if (filteredSorted.isEmpty()) {
             val hasChargingRing = chargingState.isCharging && settings.showChargingEdgeRing
             val visual = when {
-                isExpanded && chargingState.isCharging -> IslandVisualState.EXPANDED
+                isExpanded && chargingState.showChargingCard -> IslandVisualState.EXPANDED
                 profile.showWhenIdle || hasChargingRing || petCompanionActive -> IslandVisualState.IDLE
                 else -> IslandVisualState.HIDDEN
             }

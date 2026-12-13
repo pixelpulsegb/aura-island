@@ -269,7 +269,8 @@ fun PetPerchTrack(
                     sleeping = isSleeping,
                     blinking = isBlinking,
                     flipX = direction < 0f,
-                    alpha = oledAlpha
+                    alpha = oledAlpha,
+                    visualStyle = petState.visualStyle
                 )
 
                 when (effectiveActivity) {
@@ -515,7 +516,8 @@ fun InsidePetIdlePillContent(
                     sleeping = isSleeping,
                     blinking = blinking,
                     flipX = direction < 0f,
-                    alpha = combinedAlpha
+                    alpha = combinedAlpha,
+                    visualStyle = petState.visualStyle
                 )
 
                 when (activeNow) {
@@ -614,7 +616,8 @@ fun MediaVinylPetCompanion(
                 sleeping = false,
                 blinking = blinking,
                 flipX = true, // Face left toward the spinning album-art vinyl!
-                alpha = 1f
+                alpha = 1f,
+                visualStyle = petState.visualStyle
             )
             if (isPlaying) {
                 if (petState.equippedAccessory != PetAccessory.HEADPHONES) {
@@ -737,7 +740,8 @@ fun PetPerimeterBreakoutOverlay(
                     sleeping = false,
                     blinking = blinking,
                     flipX = lookLeft,
-                    alpha = oledAlpha * emergeFrac.coerceAtMost(1f)
+                    alpha = oledAlpha * emergeFrac.coerceAtMost(1f),
+                    visualStyle = petState.visualStyle
                 )
             }
 

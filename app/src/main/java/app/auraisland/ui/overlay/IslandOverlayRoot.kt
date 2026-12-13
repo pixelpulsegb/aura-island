@@ -117,6 +117,7 @@ import app.auraisland.pet.PetPlacementMode
 import app.auraisland.pet.PetReactionMood
 import app.auraisland.pet.PetSpecies
 import app.auraisland.pet.PetState
+import app.auraisland.pet.PetVisualStyle
 import app.auraisland.pet.PixelPetSpriteView
 import app.auraisland.ui.theme.AuraIslandTheme
 import app.auraisland.ui.theme.ExpressiveMotion
@@ -153,11 +154,12 @@ fun IslandOverlayRoot(
         val primary = uiState.primaryActivity
         val secondary = uiState.secondaryActivity
         val charging = uiState.chargingState
+        val showChargingCard = charging.showChargingCard
         val showChargingRing = charging.isCharging &&
             settings.showChargingEdgeRing &&
             settings.pillOutlineMode != PillOutlineMode.OFF
         val isExpanded = uiState.visualState == IslandVisualState.EXPANDED &&
-            (primary != null || charging.isCharging)
+            (primary != null || showChargingCard)
 
         // Precompute ordered expanded card stack so we assign STRICTLY ONE pet host on screen!
         val orderedCards = remember(uiState.activeStack, uiState.selectedIndex) {
@@ -175,7 +177,7 @@ fun IslandOverlayRoot(
             topCard is IslandActivity.Pet -> "pet_hub"
             topCard is IslandActivity.Media -> "media_carousel"
             topCard != null -> topCard.id
-            charging.isCharging -> "liquid_charging"
+            showChargingCard -> "liquid_charging"
             else -> null
         }
 
@@ -532,7 +534,7 @@ fun IslandOverlayRoot(
                                     when {
                                         // Always expand the normal card structure (Media, Charging, Notifications, Timers)
                                         // so tapping triggers your pet jumping onto that card instead of forcing the game open!
-                                        primary != null || charging.isCharging -> stateEngine.toggleExpanded()
+                                        primary != null || showChargingCard -> stateEngine.toggleExpanded()
                                         showInsidePetIdle -> stateEngine.openPetHub(
                                             petName = petState.petName,
                                             speciesId = petState.activeSpecies.id,
@@ -742,15 +744,23 @@ fun IslandOverlayRoot(
                             }
                         }
 
-                        // Always include the animated Liquid-Wave Charging Pop-Out Card when charging!
-                        if (charging.isCharging && !hasExplicitChargingCard) {
+                        // Always include the animated Liquid-Wave Charging Pop-Out Card when charging (unless Done & dismissed)!
+                        if (showChargingCard && !hasExplicitChargingCard) {
                             Box(modifier = Modifier.padding(horizontal = 14.dp)) {
                                 LiquidChargingPopOutCard(
                                     charging = charging,
                                     petState = if (petHandedOffToCard && petHostCardKey == "liquid_charging") petState else null,
+                                    onDismissDone = {
+                                        actionBus.emit(IslandAction.PerformHaptic)
+                                        stateEngine.dismissDoneChargingCard()
+                                    },
                                     onClick = {
                                         actionBus.emit(IslandAction.PerformHaptic)
-                                        stateEngine.collapse()
+                                        if (charging.isDoneCharging) {
+                                            stateEngine.dismissDoneChargingCard()
+                                        } else {
+                                            stateEngine.collapse()
+                                        }
                                     }
                                 )
                             }
@@ -788,7 +798,8 @@ private fun UnifiedCompactPillContent(
                 accentColor = accentColor,
                 size = 24.dp,
                 petAccessory = petState.equippedAccessory,
-                showPetSprite = showPetInPill
+                showPetSprite = showPetInPill,
+                petVisualStyle = petState.visualStyle
             )
         }
 
@@ -806,7 +817,8 @@ private fun UnifiedCompactPillContent(
                     accentColor = secColor,
                     size = 22.dp,
                     petAccessory = petState.equippedAccessory,
-                    showPetSprite = showPetInPill
+                    showPetSprite = showPetInPill,
+                    petVisualStyle = petState.visualStyle
                 )
             } else {
                 CompactTrailingTelemetry(
@@ -826,7 +838,8 @@ private fun ActivityLeadingGlyph(
     accentColor: Color,
     size: Dp,
     petAccessory: PetAccessory = PetAccessory.NONE,
-    showPetSprite: Boolean = true
+    showPetSprite: Boolean = true,
+    petVisualStyle: PetVisualStyle = PetVisualStyle.PIXEL
 ) {
     when {
         activity is IslandActivity.Pet -> {
@@ -840,6 +853,7 @@ private fun ActivityLeadingGlyph(
                     PixelPetSpriteView(
                         species = PetSpecies.fromId(activity.speciesId),
                         accessory = petAccessory,
+                        visualStyle = petVisualStyle,
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {

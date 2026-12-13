@@ -29,6 +29,7 @@ class PetRepository(private val context: Context) : PetStore {
     private object Keys {
         val ENABLED = booleanPreferencesKey("pet_enabled")
         val PLACEMENT_MODE = stringPreferencesKey("pet_placement_mode")
+        val VISUAL_STYLE = stringPreferencesKey("pet_visual_style")
         val ACTIVE_SPECIES = stringPreferencesKey("pet_active_species")
         val UNLOCKED_SPECIES = stringSetPreferencesKey("pet_unlocked_species")
         val EQUIPPED_ACCESSORY = stringPreferencesKey("pet_equipped_accessory")
@@ -67,6 +68,7 @@ class PetRepository(private val context: Context) : PetStore {
         context.petDataStore.edit { prefs ->
             prefs[Keys.ENABLED] = state.enabled
             prefs[Keys.PLACEMENT_MODE] = state.placementMode.name
+            prefs[Keys.VISUAL_STYLE] = state.visualStyle.id
             prefs[Keys.ACTIVE_SPECIES] = state.activeSpecies.id
             prefs[Keys.UNLOCKED_SPECIES] = state.unlockedSpecies.map { it.id }.toSet()
             prefs[Keys.EQUIPPED_ACCESSORY] = state.equippedAccessory.id
@@ -116,10 +118,12 @@ class PetRepository(private val context: Context) : PetStore {
         val placement = prefs[Keys.PLACEMENT_MODE]
             ?.let { runCatching { PetPlacementMode.valueOf(it) }.getOrNull() }
             ?: default.placementMode
+        val visualStyle = PetVisualStyle.fromId(prefs[Keys.VISUAL_STYLE])
 
         return PetState(
             enabled = prefs[Keys.ENABLED] ?: default.enabled,
             placementMode = placement,
+            visualStyle = visualStyle,
             activeSpecies = activeSpecies,
             unlockedSpecies = unlockedSpecies,
             equippedAccessory = equippedAcc,

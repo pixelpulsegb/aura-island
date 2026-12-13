@@ -280,6 +280,10 @@ fun FloatingPopOutCard(
                 isFullOrDone = uiState.chargingState.isFullOrDone
             ),
             petState = if (hostPetOnCard) petState else null,
+            onDismissDone = {
+                actionBus.emit(IslandAction.PerformHaptic)
+                stateEngine.dismissDoneChargingCard()
+            },
             onClick = { stateEngine.collapse() }
         )
         return
@@ -416,7 +420,8 @@ fun FloatingPopOutCard(
                             walkStep = 0,
                             sleeping = false,
                             flipX = true,
-                            alpha = u
+                            alpha = u,
+                            visualStyle = petState.visualStyle
                         )
                     }
                 }
@@ -455,6 +460,7 @@ fun FloatingPopOutCard(
 fun LiquidChargingPopOutCard(
     charging: ChargingOverlayState,
     petState: PetState? = null,
+    onDismissDone: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
     val transition = rememberInfiniteTransition(label = "liquidCharging")
@@ -621,7 +627,8 @@ fun LiquidChargingPopOutCard(
                                 walkStep = 0,
                                 sleeping = false,
                                 flipX = false,
-                                alpha = u
+                                alpha = u,
+                                visualStyle = petState.visualStyle
                             )
                         }
                     }
@@ -636,6 +643,7 @@ fun LiquidChargingPopOutCard(
                     .background(chargingReadabilityScrim)
             )
 
+            val isDone = charging.isFullOrDone || charging.batteryPercent >= 100
             // Foreground Charging Telemetry
             Row(
                 modifier = Modifier
@@ -645,6 +653,7 @@ fun LiquidChargingPopOutCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -657,7 +666,7 @@ fun LiquidChargingPopOutCard(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = when {
-                                charging.isFullOrDone || charging.batteryPercent >= 100 -> "Done charging"
+                                isDone -> "Done charging"
                                 charging.isWireless -> "Wireless charging"
                                 else -> "Charging"
                             },
@@ -666,32 +675,58 @@ fun LiquidChargingPopOutCard(
                             fontWeight = FontWeight.Bold
                         )
                         val timeLeftText = when {
-                            charging.isFullOrDone || charging.batteryPercent >= 100 -> null
+                            isDone -> "Tap ✕ to hide until next charge"
                             charging.chargeTimeRemainingMillis != null -> formatChargeTimeLeft(charging.chargeTimeRemainingMillis)
                             else -> "Estimating time left…"
                         }
-                        if (timeLeftText != null) {
-                            Text(
-                                text = timeLeftText,
-                                color = Color.White.copy(alpha = 0.90f),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                        Text(
+                            text = timeLeftText,
+                            color = Color.White.copy(alpha = 0.88f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)) {
-                            append("${charging.batteryPercent}")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)) {
+                                append("${charging.batteryPercent}")
+                            }
+                            withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+                                append("%")
+                            }
+                        },
+                        color = Color.White
+                    )
+                    if (isDone) {
+                        IconButton(
+                            onClick = { onDismissDone?.invoke() ?: onClick() },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Dismiss done charging card",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
-                        withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
-                            append("%")
-                        }
-                    },
-                    color = Color.White
-                )
+                    }
+                }
             }
         }
     }
@@ -1073,7 +1108,8 @@ private fun WavyProgressSeekbar(
                     walkStep = if (isPlaying) (phase * 2f).toInt() else 0,
                     sleeping = false,
                     flipX = false,
-                    alpha = u
+                    alpha = u,
+                    visualStyle = activePet.visualStyle
                 )
                 if (isPlaying) {
                     drawPixelHeadphones(

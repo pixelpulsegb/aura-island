@@ -118,6 +118,13 @@ class PetEngineTest {
         // Placement toggle between PERCHED and INSIDE
         engine.setPlacementMode(PetPlacementMode.INSIDE)
         assertEquals(PetPlacementMode.INSIDE, engine.state.value.placementMode)
+
+        // Visual style toggle between PIXEL and REAL
+        assertEquals(PetVisualStyle.PIXEL, engine.state.value.visualStyle)
+        engine.setVisualStyle(PetVisualStyle.REAL)
+        assertEquals(PetVisualStyle.REAL, engine.state.value.visualStyle)
+        assertEquals(PetVisualStyle.REAL, PetVisualStyle.fromId("real"))
+        assertEquals(PetVisualStyle.PIXEL, PetVisualStyle.fromId("unknown"))
     }
 
     @Test

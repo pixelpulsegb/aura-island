@@ -1,6 +1,7 @@
 package app.auraisland.pet
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /**
  * Optional local-only companion pack extension contract.
@@ -11,6 +12,19 @@ interface LocalPetPack {
     fun gridFor(speciesId: String, walkStep: Int, sleeping: Boolean): Array<String>?
     fun paletteFor(speciesId: String): Map<Char, Color>?
     fun bodyColorFor(speciesId: String): Color?
+
+    fun drawSmooth(
+        drawScope: DrawScope,
+        speciesId: String,
+        centerX: Float,
+        bottomY: Float,
+        unit: Float,
+        walkStep: Int,
+        sleeping: Boolean,
+        blinking: Boolean,
+        flipX: Boolean,
+        alpha: Float
+    ): Boolean = false
 }
 
 internal object LocalPetPackLoader {

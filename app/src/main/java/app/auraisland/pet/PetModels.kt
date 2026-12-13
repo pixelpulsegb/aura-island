@@ -219,6 +219,16 @@ enum class PetAccessory(
     }
 }
 
+enum class PetVisualStyle(val id: String, val label: String) {
+    PIXEL("pixel", "Pixel"),
+    REAL("real", "Real");
+
+    companion object {
+        fun fromId(id: String?): PetVisualStyle =
+            entries.firstOrNull { it.id == id || it.name == id } ?: PIXEL
+    }
+}
+
 enum class PetReactionMood {
     WALKING,
     SLEEPING,
@@ -243,6 +253,7 @@ data class PetMilestoneEvent(
 data class PetState(
     val enabled: Boolean = true,
     val placementMode: PetPlacementMode = PetPlacementMode.PERCHED,
+    val visualStyle: PetVisualStyle = PetVisualStyle.PIXEL,
     val activeSpecies: PetSpecies = PetSpecies.MOCHI_CAT,
     val unlockedSpecies: Set<PetSpecies> = PetSpecies.entries.filter { it.unlockCostCoins == 0 }.toSet(),
     val equippedAccessory: PetAccessory = PetAccessory.NONE,

@@ -277,42 +277,64 @@ object PixelPetSprites {
         sleeping: Boolean = false,
         blinking: Boolean = false,
         flipX: Boolean = false,
-        alpha: Float = 1f
+        alpha: Float = 1f,
+        visualStyle: PetVisualStyle = PetVisualStyle.PIXEL
     ) {
-        val grid = gridFor(species, walkStep, sleeping)
-        val palette = paletteFor(species)
-        val rows = grid.size
-        val cols = grid[0].length
-        val spriteW = cols * pixelSize
-        val spriteH = rows * pixelSize
-        val originX = centerX - spriteW / 2f
-        val originY = bottomY - spriteH
-        val bodyFallback = PetSpritePackA.bodyColorFor(species.id)
-            ?: PetSpritePackB.bodyColorFor(species.id)
-            ?: LocalPetPackLoader.pack?.bodyColorFor(species.id)
-            ?: palette['O']
-            ?: palette['P']
-            ?: Color.White
-
-        for (r in 0 until rows) {
-            val rowStr = grid[r]
-            for (c in 0 until cols) {
-                val ch = rowStr[c]
-                if (ch == '.') continue
-                val drawCol = if (flipX) (cols - 1 - c) else c
-                val color = if (blinking && !sleeping && ch == 'K' && r <= 4) {
-                    bodyFallback
-                } else {
-                    palette[ch] ?: Color.White
-                }
-                drawRect(
-                    color = color.copy(alpha = color.alpha * alpha),
-                    topLeft = Offset(
-                        x = floor(originX + drawCol * pixelSize),
-                        y = floor(originY + r * pixelSize)
-                    ),
-                    size = Size(pixelSize + 0.5f, pixelSize + 0.5f)
+        val originY = bottomY - 10f * pixelSize
+        val drewSmooth = if (visualStyle == PetVisualStyle.REAL) {
+            with(SmoothPetRenderer) {
+                drawSmoothPet(
+                    species = species,
+                    centerX = centerX,
+                    bottomY = bottomY,
+                    unit = pixelSize,
+                    walkStep = walkStep,
+                    sleeping = sleeping,
+                    blinking = blinking,
+                    flipX = flipX,
+                    alpha = alpha
                 )
+            }
+        } else {
+            false
+        }
+
+        if (!drewSmooth) {
+            val grid = gridFor(species, walkStep, sleeping)
+            val palette = paletteFor(species)
+            val rows = grid.size
+            val cols = grid[0].length
+            val spriteW = cols * pixelSize
+            val spriteH = rows * pixelSize
+            val originX = centerX - spriteW / 2f
+            val gridOriginY = bottomY - spriteH
+            val bodyFallback = PetSpritePackA.bodyColorFor(species.id)
+                ?: PetSpritePackB.bodyColorFor(species.id)
+                ?: LocalPetPackLoader.pack?.bodyColorFor(species.id)
+                ?: palette['O']
+                ?: palette['P']
+                ?: Color.White
+
+            for (r in 0 until rows) {
+                val rowStr = grid[r]
+                for (c in 0 until cols) {
+                    val ch = rowStr[c]
+                    if (ch == '.') continue
+                    val drawCol = if (flipX) (cols - 1 - c) else c
+                    val color = if (blinking && !sleeping && ch == 'K' && r <= 4) {
+                        bodyFallback
+                    } else {
+                        palette[ch] ?: Color.White
+                    }
+                    drawRect(
+                        color = color.copy(alpha = color.alpha * alpha),
+                        topLeft = Offset(
+                            x = floor(originX + drawCol * pixelSize),
+                            y = floor(gridOriginY + r * pixelSize)
+                        ),
+                        size = Size(pixelSize + 0.5f, pixelSize + 0.5f)
+                    )
+                }
             }
         }
 
@@ -816,7 +838,8 @@ fun PixelPetSpriteView(
     sleeping: Boolean = false,
     blinking: Boolean = false,
     flipX: Boolean = false,
-    alpha: Float = 1f
+    alpha: Float = 1f,
+    visualStyle: PetVisualStyle = PetVisualStyle.PIXEL
 ) {
     Canvas(modifier = modifier) {
         val px = minOf(size.width / 13f, size.height / 13f).coerceAtLeast(1.5f)
@@ -831,7 +854,8 @@ fun PixelPetSpriteView(
                 sleeping = sleeping,
                 blinking = blinking,
                 flipX = flipX,
-                alpha = alpha
+                alpha = alpha,
+                visualStyle = visualStyle
             )
         }
     }

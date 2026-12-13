@@ -127,6 +127,7 @@ fun PetAddonHomeCard(
                             accessory = petState.equippedAccessory,
                             walkStep = tick,
                             blinking = tick % 18 == 0,
+                            visualStyle = petState.visualStyle,
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -321,6 +322,38 @@ fun PetStudioScreen(
                     darkSurface = false,
                     compact = false
                 )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Pet Style",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Switch between retro Pixel & smooth Real",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PetVisualStyle.entries.forEach { style ->
+                            FilterChip(
+                                selected = petState.visualStyle == style,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                onClick = { app.petEngine.setVisualStyle(style) },
+                                label = {
+                                    Text(if (style == PetVisualStyle.PIXEL) "👾 Pixel" else "✨ Real")
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -581,6 +614,7 @@ fun PetStudioScreen(
                                             accessory = if (active) petState.equippedAccessory else PetAccessory.NONE,
                                             walkStep = tick,
                                             blinking = tick % 20 == 0,
+                                            visualStyle = petState.visualStyle,
                                             modifier = Modifier.size(40.dp)
                                         )
                                     }

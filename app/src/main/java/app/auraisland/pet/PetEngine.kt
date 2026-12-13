@@ -200,6 +200,8 @@ class PetEngine(
 
     fun setPlacementMode(mode: PetPlacementMode) = mutate { it.copy(placementMode = mode) }
 
+    fun setVisualStyle(style: PetVisualStyle) = mutate { it.copy(visualStyle = style) }
+
     fun setPetName(name: String) {
         val clean = name.trim().take(16)
         if (clean.isEmpty()) return

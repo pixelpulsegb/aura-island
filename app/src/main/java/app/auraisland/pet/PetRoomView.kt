@@ -468,7 +468,8 @@ fun CozyPetRoomView(
                         sleeping = isSleep && !isMoving,
                         blinking = !isSleep && (tick % 90 < 5),
                         flipX = room.facingLeft && !(isSleep && !isMoving),
-                        alpha = 1f
+                        alpha = 1f,
+                        visualStyle = petState.visualStyle
                     )
                     if (isSleep && !isMoving) {
                         drawPixelSleepZzz(
