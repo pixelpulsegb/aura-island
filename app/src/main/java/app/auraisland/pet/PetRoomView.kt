@@ -847,17 +847,17 @@ private fun RoomStatBar(
     modifier: Modifier = Modifier
 ) {
     val labelColor = if (darkSurface) {
-        Color.White.copy(alpha = 0.85f)
+        Color.White
     } else {
         MaterialTheme.colorScheme.onSurface
     }
     val cardBg = if (darkSurface) {
-        Color.White.copy(alpha = 0.08f)
+        Color(0xFF10131D).copy(alpha = 0.78f)
     } else {
         MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
     }
     val trackBg = if (darkSurface) {
-        Color.White.copy(alpha = 0.14f)
+        Color.White.copy(alpha = 0.18f)
     } else {
         MaterialTheme.colorScheme.surfaceVariant
     }
@@ -911,25 +911,31 @@ private fun RoomCareActionButton(
     onClick: () -> Unit
 ) {
     val isDarkTheme = darkSurface || MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val textColor = if (isDarkTheme) {
-        tint
+    val containerColor = if (darkSurface) {
+        if (highlight) Color(0xFF3A2414).copy(alpha = 0.92f)
+        else Color(0xFF121622).copy(alpha = 0.88f)
     } else {
-        MaterialTheme.colorScheme.onSurface
+        tint.copy(alpha = if (highlight) 0.28f else if (isDarkTheme) 0.16f else 0.14f)
     }
-    val bgAlpha = when {
-        highlight -> 0.28f
-        isDarkTheme -> 0.16f
-        else -> 0.14f
+    val borderColor = if (darkSurface) {
+        tint.copy(alpha = if (highlight) 0.92f else 0.65f)
+    } else {
+        tint.copy(alpha = if (highlight) 0.78f else 0.45f)
+    }
+    val textColor = when {
+        darkSurface -> Color.White
+        isDarkTheme -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface
     }
 
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(tint.copy(alpha = bgAlpha))
+            .background(containerColor)
             .border(
-                width = if (highlight) 1.5.dp else 1.dp,
-                color = tint.copy(alpha = if (highlight) 0.78f else 0.45f),
+                width = if (highlight || darkSurface) 1.5.dp else 1.dp,
+                color = borderColor,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(role = Role.Button, onClick = onClick)

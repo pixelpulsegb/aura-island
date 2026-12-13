@@ -289,12 +289,14 @@ fun FloatingPopOutCard(
         return
     }
 
-    val backdropBrush = remember(accentColor) {
+    val backdropBrush = remember(accentColor, activity) {
+        val midAlpha = if (activity is IslandActivity.Pet) 0.15f else 0.34f
+        val outerAlpha = if (activity is IslandActivity.Pet) 0.24f else 0.56f
         Brush.radialGradient(
             colors = listOf(
-                Color(0xFF121016),
-                accentColor.copy(alpha = 0.34f),
-                accentColor.copy(alpha = 0.56f)
+                Color(0xFF0E1018),
+                accentColor.copy(alpha = midAlpha),
+                accentColor.copy(alpha = outerAlpha)
             ),
             center = Offset(520f, 340f),
             radius = 850f
