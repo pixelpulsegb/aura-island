@@ -396,6 +396,11 @@ class IslandAccessibilityService : AccessibilityService() {
                             launchAppPackage(action.packageName)
                         }
                     }
+                    is IslandAction.OpenActivityApp -> {
+                        if (!IslandNotificationListenerService.isConnected) {
+                            launchAppPackage(action.packageName)
+                        }
+                    }
                     IslandAction.OpenNotificationShade -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
                     is IslandAction.ExecuteGesture -> executeGestureAction(action.action)
                     else -> Unit
@@ -480,8 +485,29 @@ class IslandAccessibilityService : AccessibilityService() {
                 }
             }
             is IslandActivity.Progress -> {
-                if (IslandNotificationListenerService.isConnected && active.notificationKey.isNotBlank()) {
-                    app.actionBus.emit(IslandAction.NotificationOpen(active.notificationKey))
+                if (IslandNotificationListenerService.isConnected) {
+                    app.actionBus.emit(IslandAction.OpenActivityApp(active.sourcePackage, active.notificationKey))
+                } else {
+                    launchAppPackage(active.sourcePackage)
+                }
+            }
+            is IslandActivity.Timer -> {
+                if (IslandNotificationListenerService.isConnected) {
+                    app.actionBus.emit(IslandAction.OpenActivityApp(active.sourcePackage, active.notificationKey))
+                } else {
+                    launchAppPackage(active.sourcePackage)
+                }
+            }
+            is IslandActivity.Navigation -> {
+                if (IslandNotificationListenerService.isConnected) {
+                    app.actionBus.emit(IslandAction.OpenActivityApp(active.sourcePackage, active.notificationKey))
+                } else {
+                    launchAppPackage(active.sourcePackage)
+                }
+            }
+            is IslandActivity.Recorder -> {
+                if (IslandNotificationListenerService.isConnected) {
+                    app.actionBus.emit(IslandAction.OpenActivityApp(active.sourcePackage, active.notificationKey))
                 } else {
                     launchAppPackage(active.sourcePackage)
                 }

@@ -15,9 +15,14 @@ sealed interface IslandAction {
 
     // Notification actions & inline quick-reply
     data class NotificationQuickReply(val notificationKey: String, val replyText: String) : IslandAction
-    data class NotificationInvokeAction(val notificationKey: String, val actionIndex: Int) : IslandAction
+    data class NotificationInvokeAction(
+        val notificationKey: String,
+        val actionIndex: Int,
+        val collapseAfter: Boolean = true
+    ) : IslandAction
     data class NotificationOpen(val notificationKey: String) : IslandAction
     data class NotificationDismiss(val notificationKey: String) : IslandAction
+    data class OpenActivityApp(val packageName: String, val notificationKey: String = "") : IslandAction
 
     // System hardware / quick controls
     data object ToggleFlashlight : IslandAction

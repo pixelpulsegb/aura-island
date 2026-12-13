@@ -76,6 +76,34 @@ class NotificationParsersTest {
         assertTrue(completed is IslandActivity.Notification)
     }
 
+    @Test
+    fun stopwatchTimerPreservesNotificationKeyAndClockActions() {
+        val actions = listOf(
+            app.auraisland.core.model.NotificationActionItem(index = 0, title = "Pause"),
+            app.auraisland.core.model.NotificationActionItem(index = 1, title = "Lap")
+        )
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|42|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Stopwatch",
+                text = "00:14",
+                isOngoing = true,
+                usesChronometer = true,
+                chronometerCountDown = false,
+                actions = actions
+            )
+        )
+        assertTrue(result is IslandActivity.Timer)
+        val timer = result as IslandActivity.Timer
+        assertTrue(timer.isStopwatch)
+        assertEquals("0|com.google.android.deskclock|42|null|1000", timer.notificationKey)
+        assertEquals(2, timer.actions.size)
+        assertEquals("Pause", timer.actions[0].title)
+        assertEquals("Lap", timer.actions[1].title)
+    }
+
     private fun baseSnapshot(
         key: String = "0|pkg|1|null|1000",
         packageName: String = "com.example.app",
@@ -94,6 +122,7 @@ class NotificationParsersTest {
         whenMillis: Long = 0L,
         canReply: Boolean = false,
         replyHint: String = "Reply…",
+        actions: List<app.auraisland.core.model.NotificationActionItem> = emptyList(),
         nowMillis: Long = 10_000L
     ) = RawNotificationSnapshot(
         key = key,
@@ -113,7 +142,7 @@ class NotificationParsersTest {
         whenMillis = whenMillis,
         canReply = canReply,
         replyHint = replyHint,
-        actions = emptyList(),
+        actions = actions,
         nowMillis = nowMillis
     )
 }

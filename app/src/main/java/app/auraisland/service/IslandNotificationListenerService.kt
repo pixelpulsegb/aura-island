@@ -116,9 +116,10 @@ class IslandNotificationListenerService : NotificationListenerService() {
                         dispatchQuickReply(action.notificationKey, action.replyText)
                     }
                     is IslandAction.NotificationInvokeAction -> {
-                        dispatchNotificationAction(action.notificationKey, action.actionIndex)
+                        dispatchNotificationAction(action.notificationKey, action.actionIndex, action.collapseAfter)
                     }
                     is IslandAction.NotificationOpen -> openNotificationApp(action.notificationKey)
+                    is IslandAction.OpenActivityApp -> openNotificationApp(action.notificationKey, action.packageName)
                     is IslandAction.NotificationDismiss -> {
                         runCatching { cancelNotification(action.notificationKey) }
                         removeByNotificationKey(action.notificationKey)
@@ -304,12 +305,13 @@ class IslandNotificationListenerService : NotificationListenerService() {
         AuraIslandApp.instance.stateEngine.collapse()
     }
 
-    private fun openNotificationApp(notificationKey: String) {
-        val sbn = liveNotifications[notificationKey]
+    private fun openNotificationApp(notificationKey: String, fallbackPackage: String = "") {
+        val sbn = if (notificationKey.isNotBlank()) liveNotifications[notificationKey] else null
         val contentIntent = sbn?.notification?.contentIntent
         val launched = contentIntent != null && sendPendingIntentAllowBackground(contentIntent)
-        if (!launched && sbn != null) {
-            launchPackageFromListener(sbn.packageName)
+        if (!launched) {
+            val targetPkg = sbn?.packageName?.takeIf { it.isNotBlank() } ?: fallbackPackage
+            launchPackageFromListener(targetPkg)
         }
         AuraIslandApp.instance.stateEngine.collapse()
     }
@@ -379,11 +381,14 @@ class IslandNotificationListenerService : NotificationListenerService() {
         }
     }
 
-    private fun dispatchNotificationAction(notificationKey: String, actionIndex: Int) {
+    private fun dispatchNotificationAction(
+        notificationKey: String,
+        actionIndex: Int,
+        collapseAfter: Boolean = true
+    ) {
         val sbn = liveNotifications[notificationKey] ?: return
         val act = sbn.notification?.actions?.getOrNull(actionIndex) ?: return
-        runCatching {
-            act.actionIntent.send()
+        if (sendPendingIntentAllowBackground(act.actionIntent) && collapseAfter) {
             AuraIslandApp.instance.stateEngine.collapse()
         }
     }

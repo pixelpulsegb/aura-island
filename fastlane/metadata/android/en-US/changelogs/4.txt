@@ -1,0 +1,4 @@
+v1.0.3 update:
+- Tap any expanded Timer/Stopwatch, Navigation, Voice Recorder, or Progress card to jump straight into its app (even when stacked alongside Media Player)
+- Show real Clock & Voice Recorder controls (Pause, Resume, Lap, Reset, Stop) directly on expanded Timer/Stopwatch and Recorder cards
+- Improve Android 14-17 background action launch reliability for notification action buttons

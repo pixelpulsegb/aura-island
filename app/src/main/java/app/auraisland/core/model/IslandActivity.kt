@@ -138,6 +138,8 @@ sealed interface IslandActivity {
         val totalDurationMillis: Long = 0L,
         val isPaused: Boolean = false,
         val sourcePackage: String = "",
+        val notificationKey: String = "",
+        val actions: List<NotificationActionItem> = emptyList(),
         override val accentColorArgb: Long? = 0xFFFFB74D,
         override val timestampMillis: Long = System.currentTimeMillis()
     ) : IslandActivity {
@@ -153,6 +155,7 @@ sealed interface IslandActivity {
         val etaText: String,
         val turnType: NavigationTurnType = NavigationTurnType.STRAIGHT,
         val sourcePackage: String = "",
+        val notificationKey: String = "",
         override val accentColorArgb: Long? = 0xFF4FC3F7,
         override val timestampMillis: Long = System.currentTimeMillis()
     ) : IslandActivity {
@@ -232,6 +235,8 @@ sealed interface IslandActivity {
         val startedAtMillis: Long,
         val isPaused: Boolean = false,
         val sourcePackage: String = "",
+        val notificationKey: String = "",
+        val actions: List<NotificationActionItem> = emptyList(),
         override val accentColorArgb: Long? = 0xFFEF5350,
         override val timestampMillis: Long = System.currentTimeMillis()
     ) : IslandActivity {

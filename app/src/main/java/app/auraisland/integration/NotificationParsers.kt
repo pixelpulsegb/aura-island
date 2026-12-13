@@ -65,6 +65,7 @@ object NotificationParsers {
                 etaText = snapshot.subText.ifBlank { snapshot.text },
                 turnType = detectTurnType(combined),
                 sourcePackage = pkg,
+                notificationKey = snapshot.key,
                 timestampMillis = snapshot.nowMillis
             )
         }
@@ -79,6 +80,8 @@ object NotificationParsers {
                 startedAtMillis = if (snapshot.whenMillis > 0L) snapshot.whenMillis else snapshot.nowMillis,
                 isPaused = "paused" in combined,
                 sourcePackage = pkg,
+                notificationKey = snapshot.key,
+                actions = snapshot.actions,
                 timestampMillis = snapshot.nowMillis
             )
         }
@@ -101,6 +104,8 @@ object NotificationParsers {
                 },
                 isPaused = "paused" in combined,
                 sourcePackage = pkg,
+                notificationKey = snapshot.key,
+                actions = snapshot.actions,
                 timestampMillis = snapshot.nowMillis
             )
         }

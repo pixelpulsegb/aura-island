@@ -428,12 +428,12 @@ fun FloatingPopOutCard(
                 when (activity) {
                     is IslandActivity.Media -> MediaPopOutContent(activity, accentColor, actionBus, petState = petState)
                     is IslandActivity.Notification -> NotificationExpandedCard(activity, accentColor, stateEngine, actionBus)
-                    is IslandActivity.Timer -> TimerExpandedCard(activity, accentColor, stateEngine)
-                    is IslandActivity.Navigation -> NavigationExpandedCard(activity, accentColor)
+                    is IslandActivity.Timer -> TimerExpandedCard(activity, accentColor, stateEngine, actionBus)
+                    is IslandActivity.Navigation -> NavigationExpandedCard(activity, accentColor, actionBus)
                     is IslandActivity.Bluetooth -> BluetoothExpandedCard(activity, accentColor, actionBus)
                     is IslandActivity.Progress -> ProgressExpandedCard(activity, accentColor, stateEngine, actionBus)
                     is IslandActivity.Flashlight -> FlashlightExpandedCard(activity, accentColor, actionBus)
-                    is IslandActivity.Recorder -> RecorderExpandedCard(activity, accentColor)
+                    is IslandActivity.Recorder -> RecorderExpandedCard(activity, accentColor, actionBus)
                     is IslandActivity.CustomCard -> CustomExpandedCard(activity, accentColor, stateEngine, actionBus)
                     is IslandActivity.PinnedNote -> PinnedNoteExpandedCard(activity, accentColor, stateEngine)
                     is IslandActivity.QuickControl -> QuickControlExpandedCard(activity, accentColor, actionBus)
@@ -1299,11 +1299,63 @@ private fun NotificationExpandedCard(
     }
 }
 
+private fun Modifier.openActivityAppOnTap(
+    packageName: String,
+    notificationKey: String,
+    actionBus: IslandActionBus
+): Modifier = if (packageName.isNotBlank() || notificationKey.isNotBlank()) {
+    clickable(
+        onClickLabel = "Open app",
+        role = Role.Button
+    ) {
+        actionBus.emit(IslandAction.PerformHaptic)
+        actionBus.emit(IslandAction.OpenActivityApp(packageName, notificationKey))
+    }
+} else {
+    this
+}
+
+@Composable
+private fun NotificationActionChipsRow(
+    actions: List<app.auraisland.core.model.NotificationActionItem>,
+    notificationKey: String,
+    actionBus: IslandActionBus
+) {
+    if (actions.isEmpty() || notificationKey.isBlank()) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        actions.take(3).forEach { act ->
+            AssistChip(
+                onClick = {
+                    actionBus.emit(IslandAction.PerformHaptic)
+                    actionBus.emit(
+                        IslandAction.NotificationInvokeAction(
+                            notificationKey = notificationKey,
+                            actionIndex = act.index,
+                            collapseAfter = false
+                        )
+                    )
+                },
+                label = { Text(act.title, fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = Color.White.copy(alpha = 0.16f)
+                ),
+                border = null
+            )
+        }
+    }
+}
+
 @Composable
 private fun TimerExpandedCard(
     timer: IslandActivity.Timer,
     accentColor: Color,
-    stateEngine: IslandStateEngine
+    stateEngine: IslandStateEngine,
+    actionBus: IslandActionBus
 ) {
     var now by remember(timer.id, timer.timestampMillis, timer.isPaused) {
         mutableLongStateOf(if (timer.isPaused) timer.timestampMillis else System.currentTimeMillis())
@@ -1329,7 +1381,13 @@ private fun TimerExpandedCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .openActivityAppOnTap(timer.sourcePackage, timer.notificationKey, actionBus)
+                .padding(vertical = 2.dp)
+        ) {
             Text(
                 text = timer.label,
                 color = Color.White.copy(alpha = 0.8f),
@@ -1344,9 +1402,15 @@ private fun TimerExpandedCard(
             )
         }
         IconButton(onClick = { stateEngine.removeActivity(timer.id) }) {
-            Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = Color.White.copy(alpha = 0.8f))
+            Icon(Icons.Rounded.Close, contentDescription = "Hide from island", tint = Color.White.copy(alpha = 0.8f))
         }
     }
+
+    NotificationActionChipsRow(
+        actions = timer.actions,
+        notificationKey = timer.notificationKey,
+        actionBus = actionBus
+    )
 
     if (!timer.isStopwatch && timer.totalDurationMillis > 0L) {
         val progress = (displayMillis.toFloat() / timer.totalDurationMillis.toFloat()).coerceIn(0f, 1f)
@@ -1365,7 +1429,8 @@ private fun TimerExpandedCard(
 @Composable
 private fun NavigationExpandedCard(
     nav: IslandActivity.Navigation,
-    accentColor: Color
+    accentColor: Color,
+    actionBus: IslandActionBus
 ) {
     val turnIcon = when (nav.turnType) {
         NavigationTurnType.LEFT, NavigationTurnType.SLIGHT_LEFT -> Icons.Rounded.TurnLeft
@@ -1374,7 +1439,11 @@ private fun NavigationExpandedCard(
         else -> Icons.Rounded.Straight
     }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .openActivityAppOnTap(nav.sourcePackage, nav.notificationKey, actionBus)
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1445,7 +1514,13 @@ private fun ProgressExpandedCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .openActivityAppOnTap(progress.sourcePackage, progress.notificationKey, actionBus)
+                .padding(vertical = 2.dp)
+        ) {
             Text(progress.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (progress.subtitle.isNotBlank()) {
                 Text(progress.subtitle, color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1559,7 +1634,8 @@ private fun FlashlightExpandedCard(
 @Composable
 private fun RecorderExpandedCard(
     recorder: IslandActivity.Recorder,
-    accentColor: Color
+    accentColor: Color,
+    actionBus: IslandActionBus
 ) {
     var now by remember(recorder.id, recorder.timestampMillis, recorder.isPaused) {
         mutableLongStateOf(if (recorder.isPaused) recorder.timestampMillis else System.currentTimeMillis())
@@ -1574,7 +1650,11 @@ private fun RecorderExpandedCard(
     }
     val effectiveNow = if (recorder.isPaused) recorder.timestampMillis else now
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .openActivityAppOnTap(recorder.sourcePackage, recorder.notificationKey, actionBus)
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1597,6 +1677,11 @@ private fun RecorderExpandedCard(
         }
         ExpressiveWaveformBars(color = Color.White, animate = !recorder.isPaused)
     }
+    NotificationActionChipsRow(
+        actions = recorder.actions,
+        notificationKey = recorder.notificationKey,
+        actionBus = actionBus
+    )
 }
 
 @Composable
