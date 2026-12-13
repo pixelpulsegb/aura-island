@@ -51,8 +51,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -679,11 +681,13 @@ fun PetStudioScreen(
                     OutlinedTextField(
                         value = secretCodeInput,
                         onValueChange = { secretCodeInput = it.take(32) },
+                        label = { Text("Secret code") },
                         placeholder = { Text("Enter code...") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     Button(
+                        modifier = Modifier.heightIn(min = 48.dp),
                         onClick = {
                             when (val res = PetSecretCodeManager.evaluate(secretCodeInput)) {
                                 SecretCodeResult.Empty -> {
@@ -711,7 +715,8 @@ fun PetStudioScreen(
                         text = feedback,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (secretSuccess) successGreen else MaterialTheme.colorScheme.error
+                        color = if (secretSuccess) successGreen else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
             }

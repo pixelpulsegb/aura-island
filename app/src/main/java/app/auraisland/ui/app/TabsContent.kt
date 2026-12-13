@@ -279,7 +279,8 @@ fun HomeDashboardTab(
                                     Spacer(Modifier.height(8.dp))
                                     OutlinedButton(
                                         onClick = { PermissionHelper.openAppInfoSettings(context) },
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                                     ) {
                                         Text("Open App Info", style = MaterialTheme.typography.labelMedium)
                                     }
@@ -326,9 +327,15 @@ fun HomeDashboardTab(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 44.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .clickable(role = Role.Button) {
+                                    .semantics {
+                                        stateDescription = if (optionalDrawerExpanded) "Expanded" else "Collapsed"
+                                    }
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = if (optionalDrawerExpanded) "Collapse optional permissions" else "Expand optional permissions"
+                                    ) {
                                         optionalDrawerExpanded = !optionalDrawerExpanded
                                     }
                                     .padding(vertical = 4.dp),
@@ -490,10 +497,14 @@ fun HomeDashboardTab(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
                         Icon(
                             imageVector = Icons.Rounded.Pets,
                             contentDescription = null,
-                            tint = Color(petState.activeSpecies.accentArgb)
+                            tint = Color(
+                                if (isDarkTheme) petState.activeSpecies.accentArgb
+                                else petState.activeSpecies.lightAccentArgb
+                            )
                         )
                         Column {
                             Text(
@@ -734,13 +745,23 @@ fun CardsHubTab(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable(role = Role.Tab) { activeSection = index },
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { activeSection = index }
+                            )
+                            .semantics {
+                                stateDescription = if (selected) "Selected" else "Not selected"
+                            },
                         shape = RoundedCornerShape(12.dp),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 9.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .padding(vertical = 9.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -1610,42 +1631,53 @@ fun CutoutTunerTab(
                     )
                     Spacer(Modifier.height(8.dp))
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PillOutlineColorPresets.forEach { preset ->
                             val selected = settings.pillOutlineColorArgb == preset.argb
                             val swatchColor = Color(preset.argb)
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(swatchColor)
-                                    .border(
-                                        width = if (selected) 3.dp else 1.dp,
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.onSurface
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                                        },
-                                        shape = CircleShape
+                                    .selectable(
+                                        selected = selected,
+                                        role = Role.RadioButton,
+                                        onClick = {
+                                            onUpdateSettings { it.copy(pillOutlineColorArgb = preset.argb) }
+                                        }
                                     )
-                                    .clickable(role = Role.RadioButton) {
-                                        onUpdateSettings { it.copy(pillOutlineColorArgb = preset.argb) }
-                                    }
                                     .semantics {
                                         contentDescription = "${preset.name} outline color"
-                                        this.selected = selected
+                                        stateDescription = if (selected) "Selected" else "Not selected"
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = if (swatchColor.luminance() > 0.5f) Color.Black else Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchColor)
+                                        .border(
+                                            width = if (selected) 3.dp else 1.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                            },
+                                            shape = CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            tint = if (swatchColor.luminance() > 0.5f) Color.Black else Color.White,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
