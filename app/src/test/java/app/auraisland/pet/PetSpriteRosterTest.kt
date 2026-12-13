@@ -69,4 +69,21 @@ class PetSpriteRosterTest {
             }
         }
     }
+
+    @Test
+    fun accessoriesHasTwelveUnlockablesPlusNoneWithRoundTripIds() {
+        assertEquals(13, PetAccessory.entries.size)
+        val uniqueIds = PetAccessory.entries.map { it.id }.toSet()
+        assertEquals(13, uniqueIds.size)
+
+        PetAccessory.entries.forEach { acc ->
+            assertEquals(acc, PetAccessory.fromId(acc.id))
+            assertEquals(acc, PetAccessory.fromId(acc.name))
+            assertTrue("displayName blank for ${acc.id}", acc.displayName.isNotBlank())
+            assertTrue("emoji blank for ${acc.id}", acc.emoji.isNotBlank())
+            assertTrue("costCoins negative for ${acc.id}", acc.costCoins >= 0)
+        }
+        assertEquals(PetAccessory.NONE, PetAccessory.fromId(null))
+        assertEquals(PetAccessory.NONE, PetAccessory.fromId("missing_acc"))
+    }
 }

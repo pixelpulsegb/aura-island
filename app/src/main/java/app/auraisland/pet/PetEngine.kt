@@ -22,9 +22,15 @@ data class PetActivityPulse(
 class PetEngine(
     private val scope: CoroutineScope,
     private val store: PetStore? = null,
-    private val epochDayProvider: () -> Long = { LocalDate.now().toEpochDay() }
+    private val epochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
+    private val timeMillisProvider: () -> Long = { System.currentTimeMillis() }
 ) {
-    private val _state = MutableStateFlow(PetState(todayEpochDay = epochDayProvider()))
+    private val _state = MutableStateFlow(
+        PetState(
+            todayEpochDay = epochDayProvider(),
+            lastCareUpdateMillis = timeMillisProvider()
+        )
+    )
     val state: StateFlow<PetState> = _state.asStateFlow()
 
     private val _milestones = MutableSharedFlow<PetMilestoneEvent>(extraBufferCapacity = 8)
@@ -41,6 +47,7 @@ class PetEngine(
     var lastPillPosNorm: Float = -0.82f
 
     private var lastAutoPulseMs: Long = 0L
+    private var lastPetCoinMs: Long = 0L
     private val stateLock = Any()
     private val pendingMutations = mutableListOf<() -> Unit>()
     private var pendingSensorReading: Pair<Float, Boolean>? = null
@@ -80,7 +87,12 @@ class PetEngine(
         if (store != null) {
             scope.launch {
                 val loaded = runCatching { store.stateFlow.first() }.getOrNull()
-                val rolled = loaded?.let { applyDayRollover(it, epochDayProvider()) }
+                val rolled = loaded?.let {
+                    applyCareTimeElapsed(
+                        applyDayRollover(it, epochDayProvider()),
+                        timeMillisProvider()
+                    )
+                }
                 val mutationsToReplay = mutableListOf<() -> Unit>()
                 var sensorToReplay: Pair<Float, Boolean>? = null
                 synchronized(stateLock) {
@@ -268,15 +280,25 @@ class PetEngine(
         addStepsInternal(current, deltaSteps)
     }
 
+    fun refreshCareState() {
+        mutate { it }
+    }
+
     fun feedTreat(): Boolean {
         if (!isStoreLoaded) return false
-        val cur = _state.value
+        val cur = applyCareTimeElapsed(
+            applyDayRollover(_state.value, epochDayProvider()),
+            timeMillisProvider()
+        )
         if (cur.coins < TREAT_COST_COINS) return false
         val updated = grantXpAndLevels(
             cur.copy(
                 coins = cur.coins - TREAT_COST_COINS,
+                isSleeping = false,
+                hunger = (cur.hunger + 20).coerceAtMost(100),
                 mood = (cur.mood + 12).coerceAtMost(100),
-                energy = (cur.energy + 16).coerceAtMost(100)
+                energy = (cur.energy + 16).coerceAtMost(100),
+                lastCareUpdateMillis = timeMillisProvider()
             ),
             xpGain = 20
         )
@@ -284,21 +306,124 @@ class PetEngine(
         return true
     }
 
+    fun feedMeal() {
+        mutate { cur ->
+            val nextMeals = cur.mealsSinceLastPoop + 1
+            val shouldSpawnPoop = nextMeals >= 2 && cur.poopCount < MAX_POOP_COUNT
+            grantXpAndLevels(
+                cur.copy(
+                    isSleeping = false,
+                    hunger = (cur.hunger + 24).coerceAtMost(100),
+                    mood = (cur.mood + 8).coerceAtMost(100),
+                    energy = (cur.energy + 6).coerceAtMost(100),
+                    poopCount = if (shouldSpawnPoop) cur.poopCount + 1 else cur.poopCount,
+                    mealsSinceLastPoop = if (shouldSpawnPoop) 0 else nextMeals,
+                    lastCareUpdateMillis = timeMillisProvider()
+                ),
+                xpGain = 12
+            )
+        }
+    }
+
     fun headpat() {
         mutate { cur ->
             grantXpAndLevels(
-                cur.copy(mood = (cur.mood + 6).coerceAtMost(100)),
+                cur.copy(
+                    mood = (cur.mood + 6).coerceAtMost(100),
+                    lastCareUpdateMillis = timeMillisProvider()
+                ),
                 xpGain = 5
             )
         }
+    }
+
+    fun petHeadpat(): Boolean {
+        if (!isStoreLoaded) return false
+        val now = timeMillisProvider()
+        val bonusCoin = if (lastPetCoinMs == 0L || (now - lastPetCoinMs) >= 8_000L) {
+            lastPetCoinMs = now
+            3
+        } else {
+            0
+        }
+        mutate { cur ->
+            grantXpAndLevels(
+                cur.copy(
+                    isSleeping = false,
+                    coins = cur.coins + bonusCoin,
+                    mood = (cur.mood + 14).coerceAtMost(100),
+                    lastCareUpdateMillis = now
+                ),
+                xpGain = 8
+            )
+        }
+        return bonusCoin > 0
+    }
+
+    fun setSleeping(sleeping: Boolean) {
+        mutate { cur ->
+            if (cur.isSleeping == sleeping) return@mutate cur
+            cur.copy(
+                isSleeping = sleeping,
+                energy = if (sleeping) (cur.energy + 6).coerceAtMost(100) else cur.energy,
+                mood = if (!sleeping) (cur.mood + 5).coerceAtMost(100) else cur.mood,
+                lastCareUpdateMillis = timeMillisProvider()
+            )
+        }
+    }
+
+    fun toggleSleep() {
+        mutate { cur ->
+            val nextSleep = !cur.isSleeping
+            cur.copy(
+                isSleeping = nextSleep,
+                energy = if (nextSleep) (cur.energy + 6).coerceAtMost(100) else cur.energy,
+                mood = if (!nextSleep) (cur.mood + 5).coerceAtMost(100) else cur.mood,
+                lastCareUpdateMillis = timeMillisProvider()
+            )
+        }
+    }
+
+    fun rechargeWhileSleepingTick() {
+        mutate { cur ->
+            if (!cur.isSleeping || cur.energy >= 100) return@mutate cur
+            cur.copy(
+                energy = (cur.energy + 2).coerceAtMost(100),
+                lastCareUpdateMillis = timeMillisProvider()
+            )
+        }
+    }
+
+    fun cleanPoop(singleOnly: Boolean = false): Int {
+        if (!isStoreLoaded) return 0
+        val rolled = applyCareTimeElapsed(
+            applyDayRollover(_state.value, epochDayProvider()),
+            timeMillisProvider()
+        )
+        if (rolled.poopCount <= 0) return 0
+        val cleaned = if (singleOnly) 1 else rolled.poopCount
+        val remaining = (rolled.poopCount - cleaned).coerceAtLeast(0)
+        val updated = grantXpAndLevels(
+            rolled.copy(
+                poopCount = remaining,
+                coins = rolled.coins + cleaned * COINS_PER_POOP_CLEANED,
+                mood = (rolled.mood + cleaned * 8).coerceAtMost(100),
+                lastCareUpdateMillis = timeMillisProvider()
+            ),
+            xpGain = cleaned * 12
+        )
+        commit(updated)
+        return cleaned
     }
 
     fun playFetchComplete() {
         mutate { cur ->
             grantXpAndLevels(
                 cur.copy(
+                    isSleeping = false,
                     mood = (cur.mood + 10).coerceAtMost(100),
-                    energy = (cur.energy - 3).coerceAtLeast(10)
+                    energy = (cur.energy - 3).coerceAtLeast(CARE_STAT_FLOOR),
+                    lastCareUpdateMillis = timeMillisProvider()
                 ),
                 xpGain = 15
             )
@@ -311,11 +436,49 @@ class PetEngine(
             val nextBest = maxOf(cur.jumpHighScore, score)
             grantXpAndLevels(
                 cur.copy(
+                    isSleeping = false,
                     coins = cur.coins + coinsCollected.coerceAtLeast(0),
                     jumpHighScore = nextBest,
-                    mood = (cur.mood + 5).coerceAtMost(100)
+                    mood = (cur.mood + 5).coerceAtMost(100),
+                    lastCareUpdateMillis = timeMillisProvider()
                 ),
                 xpGain = (score * 3).coerceAtMost(120)
+            )
+        }
+    }
+
+    fun recordCatchGameResult(score: Int, coinsCollected: Int) {
+        if (score <= 0 && coinsCollected <= 0) return
+        mutate { cur ->
+            val nextBest = maxOf(cur.catchHighScore, score)
+            grantXpAndLevels(
+                cur.copy(
+                    isSleeping = false,
+                    coins = cur.coins + coinsCollected.coerceAtLeast(0),
+                    catchHighScore = nextBest,
+                    mood = (cur.mood + 6).coerceAtMost(100),
+                    energy = (cur.energy - 2).coerceAtLeast(CARE_STAT_FLOOR),
+                    lastCareUpdateMillis = timeMillisProvider()
+                ),
+                xpGain = (score / 2).coerceIn(5, 100)
+            )
+        }
+    }
+
+    fun recordStarTapGameResult(score: Int, coinsCollected: Int) {
+        if (score <= 0 && coinsCollected <= 0) return
+        mutate { cur ->
+            val nextBest = maxOf(cur.starsHighScore, score)
+            grantXpAndLevels(
+                cur.copy(
+                    isSleeping = false,
+                    coins = cur.coins + coinsCollected.coerceAtLeast(0),
+                    starsHighScore = nextBest,
+                    mood = (cur.mood + 6).coerceAtMost(100),
+                    energy = (cur.energy - 2).coerceAtLeast(CARE_STAT_FLOOR),
+                    lastCareUpdateMillis = timeMillisProvider()
+                ),
+                xpGain = (score / 2).coerceIn(5, 100)
             )
         }
     }
@@ -529,6 +692,34 @@ class PetEngine(
         )
     }
 
+    private fun applyCareTimeElapsed(state: PetState, nowMillis: Long): PetState {
+        if (nowMillis <= state.lastCareUpdateMillis) return state
+        val elapsedMs = nowMillis - state.lastCareUpdateMillis
+        if (elapsedMs < 15 * 60_000L) return state
+        val elapsedHours = elapsedMs / 3_600_000f
+        val nextHunger = (state.hunger - (elapsedHours * 4.0f).roundToInt())
+            .coerceIn(CARE_STAT_FLOOR, 100)
+        val nextMood = (state.mood - (elapsedHours * 2.5f).roundToInt())
+            .coerceIn(CARE_STAT_FLOOR, 100)
+        val nextEnergy = if (state.isSleeping) {
+            (state.energy + (elapsedHours * 18.0f).roundToInt()).coerceIn(CARE_STAT_FLOOR, 100)
+        } else {
+            (state.energy - (elapsedHours * 3.0f).roundToInt()).coerceIn(CARE_STAT_FLOOR, 100)
+        }
+        val extraPoops = if (elapsedHours >= 6f && state.poopCount < MAX_POOP_COUNT) {
+            (elapsedHours / 6f).toInt().coerceAtMost(MAX_POOP_COUNT - state.poopCount)
+        } else {
+            0
+        }
+        return state.copy(
+            hunger = nextHunger,
+            mood = nextMood,
+            energy = nextEnergy,
+            poopCount = (state.poopCount + extraPoops).coerceIn(0, MAX_POOP_COUNT),
+            lastCareUpdateMillis = nowMillis
+        )
+    }
+
     private fun mutate(transform: (PetState) -> PetState) {
         synchronized(stateLock) {
             if (!isStoreLoaded) {
@@ -536,7 +727,10 @@ class PetEngine(
                 return
             }
         }
-        val rolled = applyDayRollover(_state.value, epochDayProvider())
+        val rolled = applyCareTimeElapsed(
+            applyDayRollover(_state.value, epochDayProvider()),
+            timeMillisProvider()
+        )
         commit(transform(rolled))
     }
 
@@ -551,5 +745,8 @@ class PetEngine(
         const val TREAT_COST_COINS = 10
         const val COINS_PER_100_STEPS = 5
         const val XP_PER_100_STEPS = 10
+        const val CARE_STAT_FLOOR = 15
+        const val MAX_POOP_COUNT = 3
+        const val COINS_PER_POOP_CLEANED = 12
     }
 }

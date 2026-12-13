@@ -203,7 +203,15 @@ enum class PetAccessory(
     COZY_BEANIE("beanie", "Cozy Beanie", 90, "🧶"),
     TINY_CROWN("crown", "Tiny Crown", 120, "👑"),
     COOL_SHADES("shades", "Cool Shades", 150, "🕶️"),
-    AURORA_HALO("halo", "Aurora Halo", 200, "✨");
+    AURORA_HALO("halo", "Aurora Halo", 200, "✨"),
+    PARTY_HAT("party_hat", "Party Hat", 80, "🥳"),
+    BOW_TIE("bow_tie", "Bow Tie", 100, "🎀"),
+    CHEF_HAT("chef_hat", "Chef Hat", 110, "👨‍🍳"),
+    COZY_SCARF("cozy_scarf", "Cozy Scarf", 115, "🧣"),
+    FLOWER_CROWN("flower_crown", "Flower Crown", 130, "🌸"),
+    PIRATE_PATCH("pirate_patch", "Pirate Patch", 140, "🏴‍☠️"),
+    WIZARD_HAT("wizard_hat", "Wizard Hat", 160, "🧙"),
+    HEADPHONES("headphones", "DJ Headphones", 170, "🎧");
 
     companion object {
         fun fromId(id: String?): PetAccessory =
@@ -245,6 +253,11 @@ data class PetState(
     val level: Int = 1,
     val mood: Int = 86,
     val energy: Int = 82,
+    val hunger: Int = 84,
+    val isSleeping: Boolean = false,
+    val poopCount: Int = 0,
+    val mealsSinceLastPoop: Int = 0,
+    val lastCareUpdateMillis: Long = System.currentTimeMillis(),
     val todaySteps: Int = 0,
     val lifetimeSteps: Long = 0L,
     val rewardedStepBuckets: Int = 0,
@@ -255,6 +268,8 @@ data class PetState(
     val lastMilestoneAwardedToday: Int = 0,
     val todayEpochDay: Long = LocalDate.now().toEpochDay(),
     val jumpHighScore: Int = 0,
+    val catchHighScore: Int = 0,
+    val starsHighScore: Int = 0,
     val lastSensorTotalSteps: Float = -1f,
     val hasHardwareStepSensor: Boolean = true,
     val stepPermissionGranted: Boolean = false,
@@ -262,6 +277,9 @@ data class PetState(
     val healthConnectGranted: Boolean = false,
     val lastMilestoneBanner: String? = null
 ) {
+    val hygiene: Int
+        get() = (100 - poopCount * 22).coerceIn(15, 100)
+
     val xpForNextLevel: Int
         get() = 150 + (level - 1) * 75
 

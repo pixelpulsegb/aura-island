@@ -39,6 +39,11 @@ class PetRepository(private val context: Context) : PetStore {
         val LEVEL = intPreferencesKey("pet_level")
         val MOOD = intPreferencesKey("pet_mood")
         val ENERGY = intPreferencesKey("pet_energy")
+        val HUNGER = intPreferencesKey("pet_hunger")
+        val IS_SLEEPING = booleanPreferencesKey("pet_is_sleeping")
+        val POOP_COUNT = intPreferencesKey("pet_poop_count")
+        val MEALS_SINCE_POOP = intPreferencesKey("pet_meals_since_poop")
+        val LAST_CARE_UPDATE_MS = longPreferencesKey("pet_last_care_update_ms")
         val TODAY_STEPS = intPreferencesKey("pet_today_steps")
         val LIFETIME_STEPS = longPreferencesKey("pet_lifetime_steps")
         val REWARDED_BUCKETS = intPreferencesKey("pet_rewarded_buckets")
@@ -49,6 +54,8 @@ class PetRepository(private val context: Context) : PetStore {
         val LAST_MILESTONE = intPreferencesKey("pet_last_milestone")
         val TODAY_EPOCH_DAY = longPreferencesKey("pet_today_epoch_day")
         val JUMP_HIGH_SCORE = intPreferencesKey("pet_jump_high_score")
+        val CATCH_HIGH_SCORE = intPreferencesKey("pet_catch_high_score")
+        val STARS_HIGH_SCORE = intPreferencesKey("pet_stars_high_score")
         val LAST_SENSOR_STEPS = floatPreferencesKey("pet_last_sensor_steps")
     }
 
@@ -70,6 +77,11 @@ class PetRepository(private val context: Context) : PetStore {
             prefs[Keys.LEVEL] = state.level
             prefs[Keys.MOOD] = state.mood
             prefs[Keys.ENERGY] = state.energy
+            prefs[Keys.HUNGER] = state.hunger
+            prefs[Keys.IS_SLEEPING] = state.isSleeping
+            prefs[Keys.POOP_COUNT] = state.poopCount
+            prefs[Keys.MEALS_SINCE_POOP] = state.mealsSinceLastPoop
+            prefs[Keys.LAST_CARE_UPDATE_MS] = state.lastCareUpdateMillis
             prefs[Keys.TODAY_STEPS] = state.todaySteps
             prefs[Keys.LIFETIME_STEPS] = state.lifetimeSteps
             prefs[Keys.REWARDED_BUCKETS] = state.rewardedStepBuckets
@@ -80,6 +92,8 @@ class PetRepository(private val context: Context) : PetStore {
             prefs[Keys.LAST_MILESTONE] = state.lastMilestoneAwardedToday
             prefs[Keys.TODAY_EPOCH_DAY] = state.todayEpochDay
             prefs[Keys.JUMP_HIGH_SCORE] = state.jumpHighScore
+            prefs[Keys.CATCH_HIGH_SCORE] = state.catchHighScore
+            prefs[Keys.STARS_HIGH_SCORE] = state.starsHighScore
             prefs[Keys.LAST_SENSOR_STEPS] = state.lastSensorTotalSteps
         }
     }
@@ -114,8 +128,13 @@ class PetRepository(private val context: Context) : PetStore {
             coins = prefs[Keys.COINS] ?: default.coins,
             xp = prefs[Keys.XP] ?: default.xp,
             level = (prefs[Keys.LEVEL] ?: default.level).coerceAtLeast(1),
-            mood = (prefs[Keys.MOOD] ?: default.mood).coerceIn(0, 100),
-            energy = (prefs[Keys.ENERGY] ?: default.energy).coerceIn(0, 100),
+            mood = (prefs[Keys.MOOD] ?: default.mood).coerceIn(15, 100),
+            energy = (prefs[Keys.ENERGY] ?: default.energy).coerceIn(15, 100),
+            hunger = (prefs[Keys.HUNGER] ?: default.hunger).coerceIn(15, 100),
+            isSleeping = prefs[Keys.IS_SLEEPING] ?: default.isSleeping,
+            poopCount = (prefs[Keys.POOP_COUNT] ?: default.poopCount).coerceIn(0, 3),
+            mealsSinceLastPoop = (prefs[Keys.MEALS_SINCE_POOP] ?: default.mealsSinceLastPoop).coerceIn(0, 10),
+            lastCareUpdateMillis = prefs[Keys.LAST_CARE_UPDATE_MS] ?: default.lastCareUpdateMillis,
             todaySteps = (prefs[Keys.TODAY_STEPS] ?: default.todaySteps).coerceAtLeast(0),
             lifetimeSteps = (prefs[Keys.LIFETIME_STEPS] ?: default.lifetimeSteps).coerceAtLeast(0L),
             rewardedStepBuckets = (prefs[Keys.REWARDED_BUCKETS] ?: default.rewardedStepBuckets).coerceAtLeast(0),
@@ -126,6 +145,8 @@ class PetRepository(private val context: Context) : PetStore {
             lastMilestoneAwardedToday = prefs[Keys.LAST_MILESTONE] ?: default.lastMilestoneAwardedToday,
             todayEpochDay = prefs[Keys.TODAY_EPOCH_DAY] ?: LocalDate.now().toEpochDay(),
             jumpHighScore = (prefs[Keys.JUMP_HIGH_SCORE] ?: default.jumpHighScore).coerceAtLeast(0),
+            catchHighScore = (prefs[Keys.CATCH_HIGH_SCORE] ?: default.catchHighScore).coerceAtLeast(0),
+            starsHighScore = (prefs[Keys.STARS_HIGH_SCORE] ?: default.starsHighScore).coerceAtLeast(0),
             lastSensorTotalSteps = prefs[Keys.LAST_SENSOR_STEPS] ?: default.lastSensorTotalSteps
         )
     }

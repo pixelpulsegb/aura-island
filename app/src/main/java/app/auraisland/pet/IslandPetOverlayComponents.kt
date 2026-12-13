@@ -434,12 +434,14 @@ fun InsidePetIdlePillContent(
     }
 
     val inClearWing = abs(posNorm) >= 0.74f
-    val activeNow = if (!desiredActivity.isMoving() && !inClearWing) {
+    val activeNow = if (petState.isSleeping) {
+        PetIdleActivity.SLEEP
+    } else if (!desiredActivity.isMoving() && !inClearWing) {
         PetIdleActivity.STROLL
     } else {
         desiredActivity
     }
-    val isSleeping = activeNow == PetIdleActivity.SLEEP
+    val isSleeping = petState.isSleeping || activeNow == PetIdleActivity.SLEEP
     val blinking = !isSleeping && (tick % 11 == 0)
 
     Canvas(
@@ -615,13 +617,15 @@ fun MediaVinylPetCompanion(
                 alpha = 1f
             )
             if (isPlaying) {
-                drawPixelHeadphones(
-                    centerX = centerX,
-                    petTopY = petTopY,
-                    pixelSize = px,
-                    accentColor = accentColor,
-                    alpha = 1f
-                )
+                if (petState.equippedAccessory != PetAccessory.HEADPHONES) {
+                    drawPixelHeadphones(
+                        centerX = centerX,
+                        petTopY = petTopY,
+                        pixelSize = px,
+                        accentColor = accentColor,
+                        alpha = 1f
+                    )
+                }
                 drawPixelMusicNotes(
                     centerX = centerX,
                     petTopY = petTopY,

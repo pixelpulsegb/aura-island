@@ -70,10 +70,16 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 private enum class PetHubTab(val label: String) {
-    JUMP("Jump"),
-    CARE("Care"),
-    SHOP("Shop"),
+    ROOM("Room"),
+    GAMES("Games"),
+    GEAR("Gear"),
     STREAKS("Streaks")
+}
+
+private enum class PetMiniGameChoice(val label: String) {
+    JUMP("🏃 Jump"),
+    CATCH("🍎 Catch"),
+    STARS("⭐ Stars")
 }
 
 @Composable
@@ -86,7 +92,12 @@ fun ExpandedPetCard(
     val petState by petEngine.state.collectAsStateWithLifecycle()
     val accent = remember(petState.activeSpecies) { Color(petState.activeSpecies.accentArgb) }
     var selectedTab by remember(activity.isMilestone) {
-        mutableStateOf(if (activity.isMilestone) PetHubTab.STREAKS else PetHubTab.JUMP)
+        mutableStateOf(if (activity.isMilestone) PetHubTab.STREAKS else PetHubTab.ROOM)
+    }
+    var selectedGame by remember { mutableStateOf(PetMiniGameChoice.JUMP) }
+
+    LaunchedEffect(Unit) {
+        petEngine.refreshCareState()
     }
 
     Column(
@@ -252,18 +263,77 @@ fun ExpandedPetCard(
 
         // Active tab body
         when (selectedTab) {
-            PetHubTab.JUMP -> IslandJumpMiniGame(
+            PetHubTab.ROOM -> CozyPetRoomView(
                 petState = petState,
                 petEngine = petEngine,
-                actionBus = actionBus,
-                accent = accent
+                onHaptic = { actionBus.emit(IslandAction.PerformHaptic) },
+                darkSurface = true,
+                compact = true
             )
-            PetHubTab.CARE -> PetCarePlaypen(
-                petState = petState,
-                petEngine = petEngine,
-                actionBus = actionBus
-            )
-            PetHubTab.SHOP -> PetStepShopPanel(
+            PetHubTab.GAMES -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PetMiniGameChoice.entries.forEach { gameChoice ->
+                        val gameSelected = selectedGame == gameChoice
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (gameSelected) accent.copy(alpha = 0.24f)
+                                    else Color.White.copy(alpha = 0.07f)
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (gameSelected) accent else Color.White.copy(alpha = 0.12f),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .selectable(
+                                    selected = gameSelected,
+                                    role = Role.Tab,
+                                    onClick = {
+                                        actionBus.emit(IslandAction.PerformHaptic)
+                                        selectedGame = gameChoice
+                                    }
+                                )
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = gameChoice.label,
+                                color = if (gameSelected) Color.White else Color.White.copy(alpha = 0.78f),
+                                fontSize = 11.sp,
+                                fontWeight = if (gameSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                when (selectedGame) {
+                    PetMiniGameChoice.JUMP -> IslandJumpMiniGame(
+                        petState = petState,
+                        petEngine = petEngine,
+                        actionBus = actionBus,
+                        accent = accent
+                    )
+                    PetMiniGameChoice.CATCH -> SnackCatchMiniGame(
+                        petState = petState,
+                        petEngine = petEngine,
+                        actionBus = actionBus,
+                        accent = accent
+                    )
+                    PetMiniGameChoice.STARS -> StarTapMiniGame(
+                        petState = petState,
+                        petEngine = petEngine,
+                        actionBus = actionBus,
+                        accent = accent
+                    )
+                }
+            }
+            PetHubTab.GEAR -> PetStepShopPanel(
                 petState = petState,
                 petEngine = petEngine,
                 actionBus = actionBus,
@@ -558,6 +628,7 @@ private fun IslandJumpMiniGame(
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = { triggerJumpOrStart() },
+                modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
                     contentColor = Color.Black
@@ -575,289 +646,6 @@ private fun IslandJumpMiniGame(
                 )
             }
         }
-    }
-}
-
-private data class FloatingHeart(var x: Float, var y: Float, var alpha: Float)
-
-/**
- * Plain mutable holder for the Care Playpen — only invalidates Canvas while an interaction
- * (treat drop, fetch ball, or floating hearts) is actively animating!
- */
-private class CarePlaypenEngine {
-    var petX = 0.5f
-    var targetX = 0.5f
-    var animTick = 0
-    var treatX = -1f
-    var treatY = 0f
-    var ballX = -1f
-    var ballY = 0.3f
-    var ballVx = 0f
-    var ballVy = 0f
-    val hearts = ArrayList<FloatingHeart>(8)
-    var frameSignal by mutableLongStateOf(0L)
-
-    fun isActive(): Boolean =
-        treatX >= 0f || ballX >= 0f || hearts.isNotEmpty() || abs(targetX - petX) > 0.01f
-
-    fun spawnHearts(cx: Float) {
-        for (i in 0 until 4) {
-            hearts.add(
-                FloatingHeart(
-                    x = cx + (i - 1.5f) * 0.05f,
-                    y = 0.58f - (i % 2) * 0.08f,
-                    alpha = 1f
-                )
-            )
-        }
-        frameSignal += 1L
-    }
-}
-
-@Composable
-private fun PetCarePlaypen(
-    petState: PetState,
-    petEngine: PetEngine,
-    actionBus: IslandActionBus
-) {
-    val playpen = remember { CarePlaypenEngine() }
-    var activeLoopTrigger by remember { mutableIntStateOf(0) }
-    var statusToast by remember { mutableStateOf("Tap Treat, Headpat, or Fetch") }
-
-    // Only run the 60fps animation loop while a treat, ball, or heart burst is active!
-    LaunchedEffect(activeLoopTrigger) {
-        if (!playpen.isActive()) return@LaunchedEffect
-        while (playpen.isActive()) {
-            withFrameNanos { frameTime ->
-                playpen.animTick += 1
-                if (playpen.treatX >= 0f) {
-                    playpen.treatY = (playpen.treatY + 0.032f).coerceAtMost(0.84f)
-                    playpen.targetX = playpen.treatX
-                    if (abs(playpen.petX - playpen.treatX) < 0.05f && playpen.treatY >= 0.80f) {
-                        playpen.treatX = -1f
-                        playpen.spawnHearts(playpen.petX)
-                        statusToast = "${petState.petName} loved the treat! +20 XP"
-                    }
-                } else if (playpen.ballX >= 0f) {
-                    playpen.ballX += playpen.ballVx
-                    playpen.ballY += playpen.ballVy
-                    playpen.ballVy += 0.0045f
-                    if (playpen.ballY >= 0.84f) {
-                        playpen.ballY = 0.84f
-                        playpen.ballVy = -playpen.ballVy * 0.58f
-                        playpen.ballVx *= 0.84f
-                    }
-                    if (playpen.ballX > 0.92f || playpen.ballX < 0.08f) {
-                        playpen.ballVx = -playpen.ballVx * 0.72f
-                        playpen.ballX = playpen.ballX.coerceIn(0.08f, 0.92f)
-                    }
-                    playpen.targetX = playpen.ballX
-                    if (abs(playpen.petX - playpen.ballX) < 0.06f && abs(playpen.ballVx) < 0.012f) {
-                        playpen.ballX = -1f
-                        petEngine.playFetchComplete()
-                        actionBus.emit(IslandAction.PerformHaptic)
-                        playpen.spawnHearts(playpen.petX)
-                        statusToast = "Good catch! +15 XP"
-                    }
-                }
-
-                playpen.petX += (playpen.targetX - playpen.petX) * 0.12f
-
-                var i = playpen.hearts.size - 1
-                while (i >= 0) {
-                    val h = playpen.hearts[i]
-                    h.y -= 0.012f
-                    h.alpha -= 0.028f
-                    if (h.alpha <= 0f) playpen.hearts.removeAt(i)
-                    i -= 1
-                }
-                playpen.frameSignal = frameTime
-            }
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(98.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xFF09090D))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
-                .semantics {
-                    contentDescription = "Pet care playpen. $statusToast"
-                    role = Role.Button
-                }
-                .clickable(onClickLabel = "Headpat ${petState.petName}") {
-                    petEngine.headpat()
-                    actionBus.emit(IslandAction.PerformHaptic)
-                    playpen.spawnHearts(playpen.petX)
-                    activeLoopTrigger += 1
-                    statusToast = "${petState.petName} purrs happily! +5 XP"
-                }
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val tick = if (playpen.frameSignal >= 0L) playpen.animTick else 0
-                val floorY = size.height - 14.dp.toPx()
-                drawLine(
-                    color = Color.White.copy(alpha = 0.18f),
-                    start = Offset(12.dp.toPx(), floorY),
-                    end = Offset(size.width - 12.dp.toPx(), floorY),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round
-                )
-
-                if (playpen.treatX >= 0f) {
-                    drawCircle(
-                        color = Color(0xFFFBBF24),
-                        radius = 5.5.dp.toPx(),
-                        center = Offset(playpen.treatX * size.width, playpen.treatY * size.height)
-                    )
-                }
-                if (playpen.ballX >= 0f) {
-                    drawCircle(
-                        color = Color(0xFF38BDF8),
-                        radius = 5.5.dp.toPx(),
-                        center = Offset(playpen.ballX * size.width, playpen.ballY * size.height)
-                    )
-                }
-
-                val isMoving = abs(playpen.targetX - playpen.petX) > 0.02f
-                val bounce = if (isMoving) abs(sin(tick * 0.14f)) * 5.dp.toPx() else 0f
-                with(PixelPetSprites) {
-                    drawPixelPet(
-                        species = petState.activeSpecies,
-                        accessory = petState.equippedAccessory,
-                        centerX = playpen.petX * size.width,
-                        bottomY = floorY - bounce,
-                        pixelSize = 2.6.dp.toPx(),
-                        walkStep = if (isMoving) tick / 6 else 0,
-                        flipX = playpen.targetX < playpen.petX
-                    )
-                }
-
-                for (idx in 0 until playpen.hearts.size) {
-                    val h = playpen.hearts[idx]
-                    drawCircle(
-                        color = Color(0xFFF472B6).copy(alpha = h.alpha.coerceIn(0f, 1f)),
-                        radius = 3.5.dp.toPx(),
-                        center = Offset(h.x * size.width, h.y * size.height)
-                    )
-                }
-            }
-
-            Text(
-                text = statusToast,
-                color = Color.White.copy(alpha = 0.70f),
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            )
-        }
-
-        // Mood / Energy / XP chips
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PetStatMiniTile("Mood", "${petState.mood}%", Color(0xFFF472B6), Modifier.weight(1f))
-            PetStatMiniTile("Energy", "${petState.energy}%", Color(0xFF4ADE80), Modifier.weight(1f))
-            PetStatMiniTile("XP", "${petState.xp}/${petState.xpForNextLevel}", Color(0xFFC4B5FD), Modifier.weight(1f))
-        }
-
-        // Care action buttons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PetCareActionPill(
-                label = "🍪 Treat (-10)",
-                tint = Color(0xFFFACC15),
-                modifier = Modifier.weight(1f)
-            ) {
-                actionBus.emit(IslandAction.PerformHaptic)
-                if (petEngine.feedTreat()) {
-                    playpen.treatX = 0.18f + Random.nextFloat() * 0.64f
-                    playpen.treatY = 0.12f
-                    activeLoopTrigger += 1
-                    statusToast = "Dropped a tasty treat!"
-                } else {
-                    statusToast = "Need 10 coins — walk or play Jump"
-                }
-            }
-            PetCareActionPill(
-                label = "💖 Headpat",
-                tint = Color(0xFFF472B6),
-                modifier = Modifier.weight(1f)
-            ) {
-                actionBus.emit(IslandAction.PerformHaptic)
-                petEngine.headpat()
-                playpen.spawnHearts(playpen.petX)
-                activeLoopTrigger += 1
-                statusToast = "${petState.petName} loves headpats! +5 XP"
-            }
-            PetCareActionPill(
-                label = "🎾 Fetch",
-                tint = Color(0xFF38BDF8),
-                modifier = Modifier.weight(1f)
-            ) {
-                actionBus.emit(IslandAction.PerformHaptic)
-                playpen.ballX = if (playpen.petX > 0.5f) 0.85f else 0.15f
-                playpen.ballY = 0.25f
-                playpen.ballVx = if (playpen.petX > 0.5f) -0.026f else 0.026f
-                playpen.ballVy = -0.025f
-                activeLoopTrigger += 1
-                statusToast = "Go get it, ${petState.petName}!"
-            }
-        }
-    }
-}
-
-@Composable
-private fun PetStatMiniTile(
-    label: String,
-    value: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.08f))
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-    ) {
-        Text(label, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp)
-        Text(value, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun PetCareActionPill(
-    label: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(tint.copy(alpha = 0.18f))
-            .border(1.dp, tint.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = tint,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
     }
 }
 

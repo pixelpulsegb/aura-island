@@ -397,6 +397,89 @@ object PixelPetSprites {
                     style = Stroke(width = p * 0.65f)
                 )
             }
+            PetAccessory.WIZARD_HAT -> {
+                val indigo = Color(0xFF4F46E5).copy(alpha = alpha)
+                val brim = Color(0xFF3730A3).copy(alpha = alpha)
+                val gold = Color(0xFFFACC15).copy(alpha = alpha)
+                val by = headTopY - 0.8f * p
+                drawRect(brim, Offset(centerX - 5.2f * p, by), Size(10.4f * p, 1.0f * p))
+                drawRect(gold, Offset(centerX - 3.2f * p, by - 1.0f * p), Size(6.4f * p, 1.0f * p))
+                drawRect(indigo, Offset(centerX - 2.6f * p, by - 2.4f * p), Size(5.2f * p, 1.4f * p))
+                drawRect(indigo, Offset(centerX - 1.6f * p, by - 3.8f * p), Size(3.2f * p, 1.5f * p))
+                drawRect(indigo, Offset(centerX - 0.6f * p, by - 4.9f * p), Size(1.6f * p, 1.2f * p))
+                drawRect(gold, Offset(centerX - 0.4f * p, by - 2.5f * p), Size(1.0f * p, 1.0f * p))
+            }
+            PetAccessory.CHEF_HAT -> {
+                val white = Color(0xFFF8FAFC).copy(alpha = alpha)
+                val band = Color(0xFFCBD5E1).copy(alpha = alpha)
+                val by = headTopY - 0.7f * p
+                drawRect(band, Offset(centerX - 3.6f * p, by - 0.6f * p), Size(7.2f * p, 1.1f * p))
+                drawRect(white, Offset(centerX - 4.2f * p, by - 2.3f * p), Size(8.4f * p, 1.8f * p))
+                drawRect(white, Offset(centerX - 4.5f * p, by - 3.5f * p), Size(2.6f * p, 1.4f * p))
+                drawRect(white, Offset(centerX - 1.5f * p, by - 4.1f * p), Size(3.0f * p, 2.0f * p))
+                drawRect(white, Offset(centerX + 1.9f * p, by - 3.5f * p), Size(2.6f * p, 1.4f * p))
+            }
+            PetAccessory.PARTY_HAT -> {
+                val pink = Color(0xFFEC4899).copy(alpha = alpha)
+                val stripe = Color(0xFFFACC15).copy(alpha = alpha)
+                val pom = Color(0xFFFFFFFF).copy(alpha = alpha)
+                val by = headTopY - 0.6f * p
+                drawRect(pink, Offset(centerX - 2.8f * p, by - 1.1f * p), Size(5.6f * p, 1.2f * p))
+                drawRect(stripe, Offset(centerX - 2.0f * p, by - 2.1f * p), Size(4.0f * p, 1.0f * p))
+                drawRect(pink, Offset(centerX - 1.2f * p, by - 3.3f * p), Size(2.4f * p, 1.3f * p))
+                drawRect(pom, Offset(centerX - 0.8f * p, by - 4.4f * p), Size(1.6f * p, 1.2f * p))
+            }
+            PetAccessory.FLOWER_CROWN -> {
+                val leaf = Color(0xFF22C55E).copy(alpha = alpha)
+                val blossom1 = Color(0xFFF472B6).copy(alpha = alpha)
+                val blossom2 = Color(0xFFFDE047).copy(alpha = alpha)
+                val blossom3 = Color(0xFF38BDF8).copy(alpha = alpha)
+                val by = headTopY - 0.9f * p
+                drawRect(leaf, Offset(centerX - 4.4f * p, by), Size(8.8f * p, 1.1f * p))
+                drawRect(blossom1, Offset(centerX - 3.8f * p, by - 0.9f * p), Size(1.8f * p, 1.6f * p))
+                drawRect(blossom2, Offset(centerX - 0.9f * p, by - 1.1f * p), Size(1.8f * p, 1.7f * p))
+                drawRect(blossom3, Offset(centerX + 2.0f * p, by - 0.9f * p), Size(1.8f * p, 1.6f * p))
+            }
+            PetAccessory.BOW_TIE -> {
+                if (!sleeping) {
+                    val crimson = Color(0xFFEF4444).copy(alpha = alpha)
+                    val knot = Color(0xFFFCA5A5).copy(alpha = alpha)
+                    val ny = headTopY + 7.2f * p
+                    drawRect(crimson, Offset(centerX - 3.0f * p, ny - 0.8f * p), Size(2.2f * p, 1.8f * p))
+                    drawRect(crimson, Offset(centerX + 0.8f * p, ny - 0.8f * p), Size(2.2f * p, 1.8f * p))
+                    drawRect(knot, Offset(centerX - 0.8f * p, ny - 0.4f * p), Size(1.6f * p, 1.2f * p))
+                }
+            }
+            PetAccessory.HEADPHONES -> {
+                drawPixelHeadphones(
+                    centerX = centerX,
+                    petTopY = headTopY,
+                    pixelSize = p,
+                    accentColor = Color(0xFF38BDF8),
+                    alpha = alpha
+                )
+            }
+            PetAccessory.PIRATE_PATCH -> {
+                if (!sleeping) {
+                    val strap = Color(0xFF1E293B).copy(alpha = alpha)
+                    val patch = Color(0xFF020617).copy(alpha = alpha)
+                    val ey = headTopY + 3.2f * p
+                    drawRect(strap, Offset(centerX - 4.4f * p, ey - 0.4f * p), Size(8.8f * p, 0.7f * p))
+                    drawRect(patch, Offset(centerX - 3.6f * p, ey), Size(2.6f * p, 2.1f * p))
+                }
+            }
+            PetAccessory.COZY_SCARF -> {
+                val red = Color(0xFFEF4444).copy(alpha = alpha)
+                val gold = Color(0xFFFBBF24).copy(alpha = alpha)
+                val ny = headTopY + (if (sleeping) 4.2f else 6.8f) * p
+                drawRect(red, Offset(centerX - 4.0f * p, ny), Size(8.0f * p, 1.4f * p))
+                drawRect(gold, Offset(centerX - 2.4f * p, ny), Size(1.4f * p, 1.4f * p))
+                drawRect(gold, Offset(centerX + 1.0f * p, ny), Size(1.4f * p, 1.4f * p))
+                if (!sleeping) {
+                    drawRect(red, Offset(centerX + 1.8f * p, ny + 1.2f * p), Size(1.8f * p, 2.2f * p))
+                    drawRect(gold, Offset(centerX + 1.8f * p, ny + 2.5f * p), Size(1.8f * p, 0.7f * p))
+                }
+            }
         }
     }
 

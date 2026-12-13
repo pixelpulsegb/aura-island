@@ -213,6 +213,7 @@ fun IslandOverlayRoot(
             primary == null &&
             !showBreakoutNow
         val petReactionMood = when {
+            petState.isSleeping -> PetReactionMood.SLEEPING
             primary is IslandActivity.Pet && primary.isMilestone -> PetReactionMood.CELEBRATING
             primary is IslandActivity.Media && primary.isPlaying -> PetReactionMood.MUSIC_JAM
             charging.isCharging -> PetReactionMood.CHARGING_ZOOM

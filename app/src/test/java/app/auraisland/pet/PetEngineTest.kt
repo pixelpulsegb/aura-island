@@ -220,4 +220,66 @@ class PetEngineTest {
         runCurrent()
         assertEquals(100, engine.state.value.todaySteps)
     }
+
+    @Test
+    fun cozyCareLoopFeedPetSleepCleanAndNeverDiesDecay() = runTest {
+        var nowMs = 1_700_000_000_000L
+        val engine = PetEngine(
+            backgroundScope,
+            store = null,
+            epochDayProvider = { 20_020L },
+            timeMillisProvider = { nowMs }
+        )
+
+        // Put pet to sleep and verify 3 hours of sleep recharges energy smoothly
+        engine.toggleSleep()
+        assertTrue(engine.state.value.isSleeping)
+        val energyAfterSleepToggle = engine.state.value.energy
+        nowMs += 3 * 3_600_000L
+        engine.refreshCareState()
+        assertTrue(engine.state.value.energy >= energyAfterSleepToggle)
+        assertTrue(engine.state.value.isSleeping)
+
+        // Feeding wakes sleeping pet, boosts hunger, and caps floor poop at 3
+        val coinsBeforeFeed = engine.state.value.coins
+        repeat(10) {
+            engine.feedMeal()
+        }
+        assertFalse(engine.state.value.isSleeping)
+        assertEquals(100, engine.state.value.hunger)
+        assertEquals(PetEngine.MAX_POOP_COUNT, engine.state.value.poopCount)
+        assertEquals(100 - 3 * 22, engine.state.value.hygiene)
+
+        // Cleaning 1 poop awards +12 coins, cleaning remaining restores hygiene to 100%
+        // (10 meals gave 120 XP, cleaning 3 poops gives +36 XP -> levels up to Lv.2 for +25 bonus coins)
+        val coinsBeforeClean = engine.state.value.coins
+        assertEquals(1, engine.cleanPoop(singleOnly = true))
+        assertEquals(2, engine.state.value.poopCount)
+        assertEquals(coinsBeforeClean + PetEngine.COINS_PER_POOP_CLEANED, engine.state.value.coins)
+
+        assertEquals(2, engine.cleanPoop(singleOnly = false))
+        assertEquals(0, engine.state.value.poopCount)
+        assertEquals(100, engine.state.value.hygiene)
+        assertEquals(2, engine.state.value.level)
+        assertEquals(coinsBeforeClean + 3 * PetEngine.COINS_PER_POOP_CLEANED + 25, engine.state.value.coins)
+
+        // Headpat wakes & boosts mood and awards bonus coins after cooldown
+        nowMs += 10_000L
+        assertTrue(engine.petHeadpat())
+        assertEquals(100, engine.state.value.mood)
+
+        // Record Snack Catch and Star Tap mini-game scores
+        engine.recordCatchGameResult(score = 90, coinsCollected = 18)
+        engine.recordStarTapGameResult(score = 115, coinsCollected = 22)
+        assertEquals(90, engine.state.value.catchHighScore)
+        assertEquals(115, engine.state.value.starsHighScore)
+
+        // Never-dies check: 72 hours away awake floors hunger/mood/energy at 15 and caps poop at 3
+        nowMs += 72 * 3_600_000L
+        engine.refreshCareState()
+        assertEquals(PetEngine.CARE_STAT_FLOOR, engine.state.value.hunger)
+        assertEquals(PetEngine.CARE_STAT_FLOOR, engine.state.value.mood)
+        assertEquals(PetEngine.CARE_STAT_FLOOR, engine.state.value.energy)
+        assertEquals(PetEngine.MAX_POOP_COUNT, engine.state.value.poopCount)
+    }
 }

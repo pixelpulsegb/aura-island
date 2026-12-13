@@ -279,6 +279,51 @@ fun PetStudioScreen(
             }
         }
 
+        // Cozy Pet Bedroom & Zero-Stress Care Card
+        item {
+            StudioCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${petState.petName}'s Cozy Room",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (petState.isSleeping) "Sleeping peacefully • Tap Wake or feed anytime"
+                            else "Chill companion • Stats never drop below 15%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        onClick = {
+                            app.stateEngine.openPetHub(
+                                petName = petState.petName,
+                                speciesId = petState.activeSpecies.id,
+                                accentArgb = petState.activeSpecies.accentArgb
+                            )
+                        }
+                    ) {
+                        Text("Open on Island", maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                CozyPetRoomView(
+                    petState = petState,
+                    petEngine = app.petEngine,
+                    darkSurface = false,
+                    compact = false
+                )
+            }
+        }
+
         // Step Tracking & Goals Card
         item {
             StudioCard {
@@ -568,7 +613,11 @@ fun PetStudioScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                Text("Hats & Accessories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Hats & Accessories (${PetAccessory.entries.size - 1})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -584,6 +633,7 @@ fun PetStudioScreen(
                         }
                         FilterChip(
                             selected = equipped,
+                            modifier = Modifier.heightIn(min = 48.dp),
                             onClick = { app.petEngine.selectOrUnlockAccessory(acc) },
                             label = { Text("${acc.emoji} ${acc.displayName}$suffix") }
                         )
