@@ -295,7 +295,7 @@ fun ShopPreviewConfirmPanel(
         ) {
             OutlinedButton(
                 onClick = onCancel,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
@@ -309,7 +309,7 @@ fun ShopPreviewConfirmPanel(
             Button(
                 onClick = onConfirmBuy,
                 enabled = canAfford,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                 colors = if (darkSurface) {
                     ButtonDefaults.buttonColors(
                         containerColor = accent,
@@ -324,11 +324,38 @@ fun ShopPreviewConfirmPanel(
                     .weight(1.4f)
                     .heightIn(min = 48.dp)
             ) {
-                Text(
-                    text = if (canAfford) "Confirm Buy" else "Not Enough 🪙",
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
+                if (canAfford) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Buy",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF11141E))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "🪙 ${item.costCoins}",
+                                color = Color(0xFFFACC15),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "Need ${-remaining} 🪙",
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
