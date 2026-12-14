@@ -168,16 +168,22 @@ class IslandNotificationListenerService : NotificationListenerService() {
         return sbn.isOngoing || sbn.notification?.category == Notification.CATEGORY_SYSTEM
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+    override fun onNotificationRemoved(
+        sbn: StatusBarNotification?,
+        rankingMap: RankingMap?,
+        reason: Int
+    ) {
         if (sbn == null) return
         removeByNotificationKey(sbn.key)
-        // If a media app's notification is dismissed/closed while not actively playing,
-        // remove its media card immediately instead of leaving a stale paused/music-note pill.
+        val notification = sbn.notification
+        val extras = notification?.extras ?: Bundle.EMPTY
+        val isMediaNotification = notification?.category == Notification.CATEGORY_TRANSPORT ||
+            extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
         val ctrl = mediaControllers[sbn.packageName]
         if (ctrl != null) {
             val st = ctrl.playbackState?.state
             val activelyPlaying = st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING
-            if (!activelyPlaying) {
+            if (!activelyPlaying && shouldEvictPausedMediaOnNotificationRemoved(isMediaNotification, reason)) {
                 AuraIslandApp.instance.stateEngine.removeActivity("media_${sbn.packageName}")
             }
         }
@@ -666,5 +672,18 @@ class IslandNotificationListenerService : NotificationListenerService() {
         @Volatile
         var isConnected: Boolean = false
             private set
+
+        internal fun shouldEvictPausedMediaOnNotificationRemoved(
+            isMediaNotification: Boolean,
+            reason: Int
+        ): Boolean {
+            if (!isMediaNotification) return false
+            return reason == REASON_CANCEL ||
+                reason == REASON_CANCEL_ALL ||
+                reason == REASON_LISTENER_CANCEL ||
+                reason == REASON_LISTENER_CANCEL_ALL ||
+                reason == REASON_USER_STOPPED ||
+                reason == REASON_PACKAGE_BANNED
+        }
     }
 }

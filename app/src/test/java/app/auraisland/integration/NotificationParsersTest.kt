@@ -1,9 +1,12 @@
 package app.auraisland.integration
 
+import android.service.notification.NotificationListenerService
 import app.auraisland.core.model.IslandActivity
 import app.auraisland.core.model.NavigationTurnType
 import app.auraisland.core.model.ProgressCategory
+import app.auraisland.service.IslandNotificationListenerService
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -177,6 +180,66 @@ class NotificationParsersTest {
         assertEquals(false, timer.isStopwatch)
         assertEquals(now + remaining, timer.endTimeMillis)
         assertEquals(remaining, timer.totalDurationMillis)
+    }
+
+    @Test
+    fun pausedMediaNotificationRemovalOnlyEvictsOnUserOrSystemDismissal() {
+        assertFalse(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = false,
+                reason = NotificationListenerService.REASON_CANCEL
+            )
+        )
+
+        assertTrue(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_CANCEL
+            )
+        )
+        assertTrue(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_CANCEL_ALL
+            )
+        )
+        assertTrue(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_LISTENER_CANCEL
+            )
+        )
+        assertTrue(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_USER_STOPPED
+            )
+        )
+        assertTrue(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_PACKAGE_BANNED
+            )
+        )
+
+        assertFalse(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_APP_CANCEL
+            )
+        )
+        assertFalse(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_APP_CANCEL_ALL
+            )
+        )
+        assertFalse(
+            IslandNotificationListenerService.shouldEvictPausedMediaOnNotificationRemoved(
+                isMediaNotification = true,
+                reason = NotificationListenerService.REASON_TIMEOUT
+            )
+        )
     }
 
     private fun baseSnapshot(

@@ -1,0 +1,2 @@
+- Keep paused media pinned in the island when a music player quietly drops its foreground notification while its MediaSession is still active (only clearing immediately when you swipe it away or the player ends its session)
+- Ignore non-media notifications dismissed from music player packages so they no longer evict the paused media pill
