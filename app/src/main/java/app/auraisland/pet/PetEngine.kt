@@ -342,9 +342,9 @@ class PetEngine(
     fun petHeadpat(): Boolean {
         if (!isStoreLoaded) return false
         val now = timeMillisProvider()
-        val bonusCoin = if (lastPetCoinMs == 0L || (now - lastPetCoinMs) >= 8_000L) {
+        val bonusCoin = if (lastPetCoinMs == 0L || (now - lastPetCoinMs) >= HEADPAT_COIN_COOLDOWN_MS) {
             lastPetCoinMs = now
-            3
+            COINS_PER_HEADPAT
         } else {
             0
         }
@@ -537,10 +537,28 @@ class PetEngine(
         return true
     }
 
+    fun selectOrUnlockHabitat(habitat: PetHabitat): Boolean {
+        if (!isStoreLoaded) return false
+        val cur = _state.value
+        if (habitat in cur.unlockedHabitats) {
+            commit(cur.copy(activeHabitat = habitat))
+            return true
+        }
+        if (cur.coins < habitat.costCoins) return false
+        commit(
+            cur.copy(
+                coins = cur.coins - habitat.costCoins,
+                unlockedHabitats = cur.unlockedHabitats + habitat,
+                activeHabitat = habitat
+            )
+        )
+        return true
+    }
+
     fun triggerTestMilestone() {
         if (!isStoreLoaded) return
         val cur = _state.value
-        val bonus = 50
+        val bonus = 25
         val event = PetMilestoneEvent(
             title = "5,000 Steps Milestone!",
             subtitle = "${cur.petName} is thrilled • +$bonus Coins",
@@ -591,10 +609,10 @@ class PetEngine(
 
         // Evaluate daily milestones: 2,500 -> 5,000 -> dailyStepGoal -> 10,000
         val milestoneTargets = listOf(
-            2_500 to 25,
-            5_000 to 50,
-            base.dailyStepGoal to 100,
-            10_000 to 125
+            2_500 to 15,
+            5_000 to 25,
+            base.dailyStepGoal to 50,
+            10_000 to 60
         ).distinctBy { it.first }.sortedBy { it.first }
 
         var triggeredEvent: PetMilestoneEvent? = null
@@ -654,7 +672,7 @@ class PetEngine(
             if (xp >= needed) {
                 xp -= needed
                 lv += 1
-                bonusCoins += 25
+                bonusCoins += 15
             } else {
                 break
             }
@@ -744,11 +762,13 @@ class PetEngine(
     }
 
     companion object {
-        const val TREAT_COST_COINS = 10
-        const val COINS_PER_100_STEPS = 5
+        const val TREAT_COST_COINS = 15
+        const val COINS_PER_100_STEPS = 2
         const val XP_PER_100_STEPS = 10
         const val CARE_STAT_FLOOR = 15
         const val MAX_POOP_COUNT = 3
-        const val COINS_PER_POOP_CLEANED = 12
+        const val COINS_PER_POOP_CLEANED = 5
+        const val COINS_PER_HEADPAT = 1
+        const val HEADPAT_COIN_COOLDOWN_MS = 30_000L
     }
 }

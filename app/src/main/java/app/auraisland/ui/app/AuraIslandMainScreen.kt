@@ -89,6 +89,8 @@ private val mainTabs = listOf(
 fun AuraIslandMainScreen(
     app: AuraIslandApp,
     permissionStatus: PermissionStatus,
+    requestedTabIndex: Int = 0,
+    requestedTabSeq: Int = 0,
     onRequestRuntimePermissions: () -> Unit,
     onRequestActivityPermission: () -> Unit = {},
     onRequestHealthConnectPermission: () -> Unit = {},
@@ -101,6 +103,11 @@ fun AuraIslandMainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val useNavigationRail = LocalConfiguration.current.screenWidthDp >= 600
     var selectedTab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(requestedTabSeq) {
+        if (requestedTabSeq > 0) {
+            selectedTab = requestedTabIndex.coerceIn(0, mainTabs.lastIndex)
+        }
+    }
     var cutoutGuideEnabled by remember { mutableStateOf(true) }
     val cutoutCalibrationActive = selectedTab == 1 && cutoutGuideEnabled
 

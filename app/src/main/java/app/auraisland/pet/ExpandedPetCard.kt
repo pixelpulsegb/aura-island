@@ -447,7 +447,7 @@ private fun IslandJumpMiniGame(
                             break
                         } else if (obs.isCoin && dx < 0.068f && game.playerY < -0.10f) {
                             game.obstacles.removeAt(i)
-                            localCoins += 5
+                            localCoins += 2
                             localScore += 2
                             runCoins = localCoins
                             score = localScore
@@ -669,7 +669,7 @@ private fun PetStepShopPanel(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "100 steps = +5 🪙 & +10 XP",
+                text = "100 steps = +${PetEngine.COINS_PER_100_STEPS} 🪙 & +${PetEngine.XP_PER_100_STEPS} XP",
                 color = Color.White.copy(alpha = 0.78f),
                 fontSize = 11.sp
             )
@@ -860,6 +860,73 @@ private fun PetStepShopPanel(
                             else -> "🪙${acc.costCoins}"
                         },
                         color = if (equipped) accent else Color(0xFFFACC15),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        // Room Themes strip
+        Text("Room Themes", color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PetHabitat.entries.forEach { hab ->
+                val unlocked = hab in petState.unlockedHabitats
+                val active = petState.activeHabitat == hab
+                val habStateDesc = when {
+                    active -> "Active theme"
+                    unlocked -> "Unlocked"
+                    else -> "Locked, ${hab.costCoins} coins"
+                }
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (active) accent.copy(alpha = 0.24f)
+                            else Color.White.copy(alpha = 0.08f)
+                        )
+                        .border(
+                            1.dp,
+                            if (active) accent else Color.White.copy(alpha = 0.12f),
+                            RoundedCornerShape(14.dp)
+                        )
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            stateDescription = habStateDesc
+                        }
+                        .clickable(
+                            onClickLabel = when {
+                                active -> "Already active"
+                                unlocked -> "Use ${hab.displayName}"
+                                else -> "Unlock ${hab.displayName}"
+                            }
+                        ) {
+                            actionBus.emit(IslandAction.PerformHaptic)
+                            petEngine.selectOrUnlockHabitat(hab)
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "${hab.emoji} ${hab.displayName}",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = when {
+                            active -> "Active"
+                            unlocked -> "Select"
+                            else -> "🪙${hab.costCoins}"
+                        },
+                        color = if (active) accent else Color(0xFFFACC15),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )

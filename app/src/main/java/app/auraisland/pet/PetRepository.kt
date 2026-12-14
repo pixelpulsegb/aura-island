@@ -34,6 +34,8 @@ class PetRepository(private val context: Context) : PetStore {
         val UNLOCKED_SPECIES = stringSetPreferencesKey("pet_unlocked_species")
         val EQUIPPED_ACCESSORY = stringPreferencesKey("pet_equipped_accessory")
         val UNLOCKED_ACCESSORIES = stringSetPreferencesKey("pet_unlocked_accessories")
+        val ACTIVE_HABITAT = stringPreferencesKey("pet_active_habitat")
+        val UNLOCKED_HABITATS = stringSetPreferencesKey("pet_unlocked_habitats")
         val PET_NAME = stringPreferencesKey("pet_name")
         val COINS = intPreferencesKey("pet_coins")
         val XP = intPreferencesKey("pet_xp")
@@ -73,6 +75,8 @@ class PetRepository(private val context: Context) : PetStore {
             prefs[Keys.UNLOCKED_SPECIES] = state.unlockedSpecies.map { it.id }.toSet()
             prefs[Keys.EQUIPPED_ACCESSORY] = state.equippedAccessory.id
             prefs[Keys.UNLOCKED_ACCESSORIES] = state.unlockedAccessories.map { it.id }.toSet()
+            prefs[Keys.ACTIVE_HABITAT] = state.activeHabitat.id
+            prefs[Keys.UNLOCKED_HABITATS] = state.unlockedHabitats.map { it.id }.toSet()
             prefs[Keys.PET_NAME] = state.petName
             prefs[Keys.COINS] = state.coins
             prefs[Keys.XP] = state.xp
@@ -115,6 +119,12 @@ class PetRepository(private val context: Context) : PetStore {
             ?.toSet()
             ?.plus(PetAccessory.NONE)
             ?: default.unlockedAccessories
+        val activeHabitat = PetHabitat.fromId(prefs[Keys.ACTIVE_HABITAT])
+        val unlockedHabitats = prefs[Keys.UNLOCKED_HABITATS]
+            ?.map { PetHabitat.fromId(it) }
+            ?.toSet()
+            ?.plus(PetHabitat.COZY_BEDROOM)
+            ?: default.unlockedHabitats
         val placement = prefs[Keys.PLACEMENT_MODE]
             ?.let { runCatching { PetPlacementMode.valueOf(it) }.getOrNull() }
             ?: default.placementMode
@@ -128,6 +138,8 @@ class PetRepository(private val context: Context) : PetStore {
             unlockedSpecies = unlockedSpecies,
             equippedAccessory = equippedAcc,
             unlockedAccessories = unlockedAcc,
+            activeHabitat = activeHabitat,
+            unlockedHabitats = unlockedHabitats,
             petName = prefs[Keys.PET_NAME]?.takeIf { it.isNotBlank() } ?: activeSpecies.defaultName,
             coins = prefs[Keys.COINS] ?: default.coins,
             xp = prefs[Keys.XP] ?: default.xp,

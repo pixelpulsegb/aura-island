@@ -1,6 +1,7 @@
 package app.auraisland
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -15,6 +16,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
@@ -31,6 +33,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private var requestedTabIndex by mutableIntStateOf(0)
+    private var requestedTabSeq by mutableIntStateOf(0)
 
     private var permissionStatus by mutableStateOf(
         PermissionStatus(
@@ -73,6 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        applyShortcutIntent(intent)
         permissionStatus = PermissionHelper.checkAll(this)
 
         val app = application as AuraIslandApp
@@ -125,6 +131,8 @@ class MainActivity : ComponentActivity() {
                 AuraIslandMainScreen(
                     app = app,
                     permissionStatus = permissionStatus,
+                    requestedTabIndex = requestedTabIndex,
+                    requestedTabSeq = requestedTabSeq,
                     onRequestRuntimePermissions = { requestNeededRuntimePermissions() },
                     onRequestActivityPermission = {
                         activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -145,6 +153,23 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyShortcutIntent(intent)
+    }
+
+    private fun applyShortcutIntent(intent: Intent?) {
+        val tab = when (intent?.action) {
+            ACTION_SHORTCUT_LOOK -> 1
+            ACTION_SHORTCUT_CARDS -> 2
+            ACTION_SHORTCUT_PETS -> 3
+            else -> return
+        }
+        requestedTabIndex = tab
+        requestedTabSeq += 1
     }
 
     override fun onResume() {
@@ -201,5 +226,11 @@ class MainActivity : ComponentActivity() {
                 }.copy(hasAutoDetectedCutout = true)
             }
         }
+    }
+
+    companion object {
+        const val ACTION_SHORTCUT_LOOK = "app.auraisland.SHORTCUT_LOOK"
+        const val ACTION_SHORTCUT_CARDS = "app.auraisland.SHORTCUT_CARDS"
+        const val ACTION_SHORTCUT_PETS = "app.auraisland.SHORTCUT_PETS"
     }
 }

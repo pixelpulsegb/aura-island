@@ -65,11 +65,19 @@ object SmoothPetRenderer {
         val originY = bottomY - 10f * u
         val headYOffset = if (sleeping) 2.6f * u else 0f
         val stride = if (!sleeping && walkStep % 2 == 1) 0.55f * u else 0f
+        val squashX = when {
+            sleeping -> 1.045f
+            walkStep % 2 == 1 -> 0.955f
+            else -> 1.015f
+        }
+        val squashY = 2f - squashX
 
         withTransform({
-            if (flipX) {
-                scale(scaleX = -1f, scaleY = 1f, pivot = Offset(centerX, bottomY - 5f * u))
-            }
+            scale(
+                scaleX = if (flipX) -squashX else squashX,
+                scaleY = squashY,
+                pivot = Offset(centerX, bottomY)
+            )
         }) {
             when (species.id) {
                 PetSpecies.MOCHI_CAT.id -> drawMochiCat(centerX, originY, bottomY, u, headYOffset, stride, sleeping, blinking, alpha)
@@ -167,6 +175,34 @@ object SmoothPetRenderer {
         drawOval(c, Offset(cx + 0.6f * u + stride * 0.5f, bottomY - 1.3f * u), Size(2.0f * u, 1.3f * u))
     }
 
+    private fun DrawScope.drawPlushOutline(
+        outlineColor: Color,
+        topLeft: Offset,
+        size: Size,
+        u: Float,
+        alpha: Float
+    ) {
+        drawOval(
+            color = outlineColor.copy(alpha = alpha * 0.88f),
+            topLeft = topLeft,
+            size = size,
+            style = Stroke(width = (0.36f * u).coerceAtLeast(1.1f), join = StrokeJoin.Round)
+        )
+    }
+
+    private fun DrawScope.drawPlushHeadCrownHighlight(
+        cx: Float,
+        headTopY: Float,
+        u: Float,
+        alpha: Float
+    ) {
+        drawOval(
+            color = Color.White.copy(alpha = 0.32f * alpha),
+            topLeft = Offset(cx - 2.4f * u, headTopY + 1.8f * u),
+            size = Size(3.6f * u, 1.15f * u)
+        )
+    }
+
     private fun DrawScope.drawMochiCat(cx: Float, topY: Float, bottomY: Float, u: Float, hy: Float, stride: Float, sleep: Boolean, blink: Boolean, alpha: Float) {
         val furBrush = Brush.verticalGradient(
             listOf(Color(0xFFFBD38D).copy(alpha = alpha), Color(0xFFED8936).copy(alpha = alpha)),
@@ -182,15 +218,19 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(furBrush, Offset(cx - 3.6f * u, bottomY - 4.7f * u), Size(7.2f * u, 4.3f * u))
+            drawPlushOutline(Color(0xFF9A3412), Offset(cx - 3.6f * u, bottomY - 4.7f * u), Size(7.2f * u, 4.3f * u), u, alpha)
             drawOval(Color(0xFFFFF5EB).copy(alpha = alpha), Offset(cx - 2.0f * u, bottomY - 4.0f * u), Size(4.0f * u, 3.1f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFFFFF5EB), alpha)
         } else {
             drawOval(furBrush, Offset(cx - 4.5f * u, bottomY - 3.6f * u), Size(9.0f * u, 3.6f * u))
+            drawPlushOutline(Color(0xFF9A3412), Offset(cx - 4.5f * u, bottomY - 3.6f * u), Size(9.0f * u, 3.6f * u), u, alpha)
         }
 
         val headTop = topY + hy
         drawPointedEars(cx, headTop + 0.1f * u, u, Color(0xFFDD6B20), Color(0xFFFBB6CE), alpha)
         drawOval(furBrush, Offset(cx - 4.1f * u, headTop + 1.4f * u), Size(8.2f * u, 5.4f * u))
+        drawPlushOutline(Color(0xFF9A3412), Offset(cx - 4.1f * u, headTop + 1.4f * u), Size(8.2f * u, 5.4f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         // Forehead tabby stripes
         val stripeC = Color(0xFFC05621).copy(alpha = 0.75f * alpha)
         drawLine(stripeC, Offset(cx, headTop + 1.6f * u), Offset(cx, headTop + 2.6f * u), strokeWidth = 0.5f * u, cap = StrokeCap.Round)
@@ -216,15 +256,19 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(furBrush, Offset(cx - 3.6f * u, bottomY - 4.7f * u), Size(7.2f * u, 4.3f * u))
+            drawPlushOutline(Color(0xFF7C2D12), Offset(cx - 3.6f * u, bottomY - 4.7f * u), Size(7.2f * u, 4.3f * u), u, alpha)
             drawOval(Color(0xFFFFFDF7).copy(alpha = alpha), Offset(cx - 2.2f * u, bottomY - 4.1f * u), Size(4.4f * u, 3.2f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFFFFFDF7), alpha)
         } else {
             drawOval(furBrush, Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u))
+            drawPlushOutline(Color(0xFF7C2D12), Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u), u, alpha)
         }
 
         val headTop = topY + hy
         drawPointedEars(cx, headTop + 0.1f * u, u, Color(0xFF9C4221), Color(0xFFFED7AA), alpha)
         drawOval(furBrush, Offset(cx - 4.2f * u, headTop + 1.4f * u), Size(8.4f * u, 5.4f * u))
+        drawPlushOutline(Color(0xFF7C2D12), Offset(cx - 4.2f * u, headTop + 1.4f * u), Size(8.4f * u, 5.4f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         // Cream Shiba cheeks & snout
         drawOval(Color(0xFFFFFDF7).copy(alpha = alpha), Offset(cx - 3.3f * u, headTop + 4.0f * u), Size(6.6f * u, 2.7f * u))
         // Cute Shiba brow dots
@@ -264,6 +308,7 @@ object SmoothPetRenderer {
         // Chubby upright oval body & cream belly + 4 stubby cute paws
         if (!sleep) {
             drawOval(skinBrush, Offset(cx - 3.2f * u, bottomY - 4.4f * u), Size(6.4f * u, 3.8f * u))
+            drawPlushOutline(Color(0xFF9D174D), Offset(cx - 3.2f * u, bottomY - 4.4f * u), Size(6.4f * u, 3.8f * u), u, alpha)
             drawOval(Color(0xFFFDF2F8).copy(alpha = 0.9f * alpha), Offset(cx - 2.0f * u, bottomY - 3.8f * u), Size(4.0f * u, 2.7f * u))
             // Four tiny stubby axolotl paws (outer + inner)
             val pawCol = Color(0xFFFBB6CE).copy(alpha = alpha)
@@ -273,6 +318,7 @@ object SmoothPetRenderer {
             drawOval(pawCol, Offset(cx + 2.0f * u + stride * 0.4f, bottomY - 1.3f * u), Size(1.6f * u, 1.1f * u))
         } else {
             drawOval(skinBrush, Offset(cx - 4.1f * u, bottomY - 3.5f * u), Size(8.2f * u, 3.3f * u))
+            drawPlushOutline(Color(0xFF9D174D), Offset(cx - 4.1f * u, bottomY - 3.5f * u), Size(8.2f * u, 3.3f * u), u, alpha)
         }
 
         // 3 distinct feathery gill stalks flaring cleanly on BOTH sides of the wide head
@@ -292,6 +338,8 @@ object SmoothPetRenderer {
 
         // Wide rounded cheerful axolotl head + glossy eyes + rosy cheeks + wide sweet smile
         drawOval(skinBrush, Offset(cx - 4.1f * u, headTop + 1.4f * u), Size(8.2f * u, 5.1f * u))
+        drawPlushOutline(Color(0xFF9D174D), Offset(cx - 4.1f * u, headTop + 1.4f * u), Size(8.2f * u, 5.1f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         drawBlush(cx, headTop + 4.7f * u, 2.7f * u, u, alpha, color = Color(0xFFEC4899))
         drawGlossyEyes(cx, headTop + 3.6f * u, 2.0f * u, 0.72f * u, u, sleep, blink, alpha, Color(0xFF1A202C))
         // Wide sweet smile curve
@@ -314,15 +362,19 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(foxBrush, Offset(cx - 3.3f * u, bottomY - 4.5f * u), Size(6.6f * u, 4.1f * u))
+            drawPlushOutline(Color(0xFF7C2D12), Offset(cx - 3.3f * u, bottomY - 4.5f * u), Size(6.6f * u, 4.1f * u), u, alpha)
             drawOval(Color(0xFFFFFBEB).copy(alpha = alpha), Offset(cx - 1.8f * u, bottomY - 4.0f * u), Size(3.6f * u, 3.0f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFF7C2D12), alpha)
         } else {
             drawOval(foxBrush, Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u))
+            drawPlushOutline(Color(0xFF7C2D12), Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u), u, alpha)
         }
 
         val headTop = topY + hy
         drawPointedEars(cx, headTop, u, Color(0xFF9A3412), Color(0xFFFEF3C7), alpha, earSpread = 2.7f, earHeight = 2.9f)
         drawOval(foxBrush, Offset(cx - 4.0f * u, headTop + 1.5f * u), Size(8.0f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF7C2D12), Offset(cx - 4.0f * u, headTop + 1.5f * u), Size(8.0f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         drawOval(Color(0xFFFFFBEB).copy(alpha = alpha), Offset(cx - 3.1f * u, headTop + 4.1f * u), Size(6.2f * u, 2.5f * u))
         drawGlossyEyes(cx, headTop + 3.8f * u, 1.8f * u, 0.70f * u, u, sleep, blink, alpha)
         drawCircle(Color(0xFF111827).copy(alpha = alpha), 0.55f * u, Offset(cx, headTop + 4.8f * u))
@@ -335,15 +387,19 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(white, Offset(cx - 3.7f * u, bottomY - 4.6f * u), Size(7.4f * u, 4.2f * u))
+            drawPlushOutline(Color(0xFF1E293B), Offset(cx - 3.7f * u, bottomY - 4.6f * u), Size(7.4f * u, 4.2f * u), u, alpha)
             drawRoundRect(dark, Offset(cx - 3.6f * u, bottomY - 4.2f * u), Size(7.2f * u, 1.4f * u), CornerRadius(0.7f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFF1E293B), alpha)
         } else {
             drawOval(white, Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u))
+            drawPlushOutline(Color(0xFF1E293B), Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u), u, alpha)
         }
 
         drawCircle(dark, 1.5f * u, Offset(cx - 3.2f * u, headTop + 1.6f * u))
         drawCircle(dark, 1.5f * u, Offset(cx + 3.2f * u, headTop + 1.6f * u))
         drawOval(white, Offset(cx - 4.2f * u, headTop + 1.4f * u), Size(8.4f * u, 5.4f * u))
+        drawPlushOutline(Color(0xFF1E293B), Offset(cx - 4.2f * u, headTop + 1.4f * u), Size(8.4f * u, 5.4f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         // Eye patches
         drawOval(dark, Offset(cx - 3.0f * u, headTop + 2.8f * u), Size(2.3f * u, 2.1f * u))
         drawOval(dark, Offset(cx + 0.7f * u, headTop + 2.8f * u), Size(2.3f * u, 2.1f * u))
@@ -363,9 +419,11 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(creamBrush, Offset(cx - 3.4f * u, bottomY - 4.5f * u), Size(6.8f * u, 4.1f * u))
+            drawPlushOutline(Color(0xFF6D28D9), Offset(cx - 3.4f * u, bottomY - 4.5f * u), Size(6.8f * u, 4.1f * u), u, alpha)
             drawPaws(cx, bottomY, u, stride, Color(0xFFF3E8FF), alpha)
         } else {
             drawOval(creamBrush, Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u))
+            drawPlushOutline(Color(0xFF6D28D9), Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u), u, alpha)
         }
 
         // Cute upright bunny ears tucked inside top headroom
@@ -375,6 +433,8 @@ object SmoothPetRenderer {
         drawOval(Color(0xFFFBCFE8).copy(alpha = alpha), Offset(cx + 1.5f * u, headTop + 0.5f * u), Size(1.1f * u, 2.2f * u))
 
         drawOval(creamBrush, Offset(cx - 4.0f * u, headTop + 1.7f * u), Size(8.0f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF6D28D9), Offset(cx - 4.0f * u, headTop + 1.7f * u), Size(8.0f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop + 0.3f * u, u, alpha)
         drawBlush(cx, headTop + 4.9f * u, 2.6f * u, u, alpha)
         drawGlossyEyes(cx, headTop + 3.9f * u, 1.75f * u, 0.70f * u, u, sleep, blink, alpha, Color(0xFF4C1D95))
         drawOval(Color(0xFFF472B6).copy(alpha = alpha), Offset(cx - 0.45f * u, headTop + 4.7f * u), Size(0.9f * u, 0.65f * u))
@@ -395,12 +455,16 @@ object SmoothPetRenderer {
             drawOval(Color(0xFF0F172A).copy(alpha = alpha), Offset(cx + 2.6f * u, bottomY - 4.5f * u), Size(2.0f * u, 3.2f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFFFB923C), alpha)
             drawOval(navy, Offset(cx - 3.7f * u, bottomY - 6.8f * u), Size(7.4f * u, 6.2f * u))
+            drawPlushOutline(Color(0xFF0284C7), Offset(cx - 3.7f * u, bottomY - 6.8f * u), Size(7.4f * u, 6.2f * u), u, alpha)
             drawOval(white, Offset(cx - 2.4f * u, bottomY - 5.4f * u), Size(4.8f * u, 4.4f * u))
         } else {
             drawOval(navy, Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u))
+            drawPlushOutline(Color(0xFF0284C7), Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u), u, alpha)
         }
         // Head & gold emperor neck glow
         drawOval(navy, Offset(cx - 3.6f * u, headTop + 1.1f * u), Size(7.2f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF0284C7), Offset(cx - 3.6f * u, headTop + 1.1f * u), Size(7.2f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop - 0.2f * u, u, alpha)
         drawOval(Color(0xFFFDE047).copy(alpha = 0.85f * alpha), Offset(cx - 2.6f * u, headTop + 3.4f * u), Size(5.2f * u, 2.4f * u))
         drawOval(white, Offset(cx - 2.3f * u, headTop + 3.1f * u), Size(4.6f * u, 2.6f * u))
         drawGlossyEyes(cx, headTop + 3.3f * u, 1.55f * u, 0.65f * u, u, sleep, blink, alpha)
@@ -428,13 +492,17 @@ object SmoothPetRenderer {
         if (!sleep) {
             drawPaws(cx, bottomY, u, stride, Color(0xFF22C55E), alpha)
             drawOval(greenBrush, Offset(cx - 4.0f * u, bottomY - 4.7f * u), Size(8.0f * u, 4.3f * u))
+            drawPlushOutline(Color(0xFF14532D), Offset(cx - 4.0f * u, bottomY - 4.7f * u), Size(8.0f * u, 4.3f * u), u, alpha)
             drawOval(Color(0xFFDCFCE7).copy(alpha = alpha), Offset(cx - 2.6f * u, bottomY - 3.9f * u), Size(5.2f * u, 3.0f * u))
         } else {
             drawOval(greenBrush, Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u))
+            drawPlushOutline(Color(0xFF14532D), Offset(cx - 4.4f * u, bottomY - 3.6f * u), Size(8.8f * u, 3.6f * u), u, alpha)
         }
 
         // Wide frog face + raised eye domes
         drawOval(greenBrush, Offset(cx - 4.3f * u, headTop + 2.0f * u), Size(8.6f * u, 4.7f * u))
+        drawPlushOutline(Color(0xFF14532D), Offset(cx - 4.3f * u, headTop + 2.0f * u), Size(8.6f * u, 4.7f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop + 0.5f * u, u, alpha)
         drawCircle(Color(0xFF86EFAC).copy(alpha = alpha), 1.45f * u, Offset(cx - 2.1f * u, headTop + 2.4f * u))
         drawCircle(Color(0xFF86EFAC).copy(alpha = alpha), 1.45f * u, Offset(cx + 2.1f * u, headTop + 2.4f * u))
         drawGlossyEyes(cx, headTop + 2.4f * u, 2.1f * u, 0.72f * u, u, sleep, blink, alpha)
@@ -458,15 +526,19 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(rustBrush, Offset(cx - 3.5f * u, bottomY - 4.5f * u), Size(7.0f * u, 4.1f * u))
+            drawPlushOutline(Color(0xFF7F1D1D), Offset(cx - 3.5f * u, bottomY - 4.5f * u), Size(7.0f * u, 4.1f * u), u, alpha)
             drawOval(Color(0xFF451A03).copy(alpha = alpha), Offset(cx - 2.3f * u, bottomY - 3.6f * u), Size(4.6f * u, 2.8f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFF451A03), alpha)
         } else {
             drawOval(rustBrush, Offset(cx - 4.4f * u, bottomY - 3.5f * u), Size(8.8f * u, 3.5f * u))
+            drawPlushOutline(Color(0xFF7F1D1D), Offset(cx - 4.4f * u, bottomY - 3.5f * u), Size(8.8f * u, 3.5f * u), u, alpha)
         }
 
         val headTop = topY + hy
         drawPointedEars(cx, headTop + 0.1f * u, u, Color(0xFFFFFBEB), Color(0xFF7C2D12), alpha)
         drawOval(rustBrush, Offset(cx - 4.1f * u, headTop + 1.4f * u), Size(8.2f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF7F1D1D), Offset(cx - 4.1f * u, headTop + 1.4f * u), Size(8.2f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         drawOval(Color(0xFFFFFBEB).copy(alpha = alpha), Offset(cx - 2.4f * u, headTop + 4.1f * u), Size(4.8f * u, 2.2f * u))
         drawCircle(Color(0xFFFFFBEB).copy(alpha = alpha), 0.5f * u, Offset(cx - 1.7f * u, headTop + 2.9f * u))
         drawCircle(Color(0xFFFFFBEB).copy(alpha = alpha), 0.5f * u, Offset(cx + 1.7f * u, headTop + 2.9f * u))
@@ -483,14 +555,18 @@ object SmoothPetRenderer {
         val white = Color(0xFFFFFDF7).copy(alpha = alpha)
         if (!sleep) {
             drawOval(corgiBrush, Offset(cx - 3.9f * u, bottomY - 4.5f * u), Size(7.8f * u, 4.1f * u))
+            drawPlushOutline(Color(0xFF854D0E), Offset(cx - 3.9f * u, bottomY - 4.5f * u), Size(7.8f * u, 4.1f * u), u, alpha)
             drawOval(white, Offset(cx - 2.2f * u, bottomY - 4.0f * u), Size(4.4f * u, 3.2f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFFFFFDF7), alpha)
         } else {
             drawOval(corgiBrush, Offset(cx - 4.5f * u, bottomY - 3.5f * u), Size(9.0f * u, 3.5f * u))
+            drawPlushOutline(Color(0xFF854D0E), Offset(cx - 4.5f * u, bottomY - 3.5f * u), Size(9.0f * u, 3.5f * u), u, alpha)
         }
         val headTop = topY + hy
         drawPointedEars(cx, headTop - 0.1f * u, u, Color(0xFFD97706), Color(0xFFFDE68A), alpha, earSpread = 2.8f, earHeight = 3.1f)
         drawOval(corgiBrush, Offset(cx - 4.0f * u, headTop + 1.5f * u), Size(8.0f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF854D0E), Offset(cx - 4.0f * u, headTop + 1.5f * u), Size(8.0f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         drawOval(white, Offset(cx - 0.75f * u, headTop + 1.8f * u), Size(1.5f * u, 3.2f * u))
         drawOval(white, Offset(cx - 2.7f * u, headTop + 4.2f * u), Size(5.4f * u, 2.4f * u))
         drawGlossyEyes(cx, headTop + 3.8f * u, 1.8f * u, 0.70f * u, u, sleep, blink, alpha)
@@ -508,18 +584,22 @@ object SmoothPetRenderer {
 
         if (!sleep) {
             drawOval(otterBrush, Offset(cx - 3.5f * u, bottomY - 4.6f * u), Size(7.0f * u, 4.2f * u))
+            drawPlushOutline(Color(0xFF451A03), Offset(cx - 3.5f * u, bottomY - 4.6f * u), Size(7.0f * u, 4.2f * u), u, alpha)
             drawOval(cream, Offset(cx - 2.0f * u, bottomY - 4.1f * u), Size(4.0f * u, 3.1f * u))
             // Little cyan shell on tummy!
             drawCircle(Color(0xFF67E8F9).copy(alpha = alpha), 1.05f * u, Offset(cx, bottomY - 2.4f * u))
             drawPaws(cx, bottomY, u, stride, Color(0xFF78350F), alpha)
         } else {
             drawOval(otterBrush, Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u))
+            drawPlushOutline(Color(0xFF451A03), Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u), u, alpha)
         }
 
         val headTop = topY + hy
         drawCircle(Color(0xFF78350F).copy(alpha = alpha), 1.15f * u, Offset(cx - 3.4f * u, headTop + 2.2f * u))
         drawCircle(Color(0xFF78350F).copy(alpha = alpha), 1.15f * u, Offset(cx + 3.4f * u, headTop + 2.2f * u))
         drawOval(otterBrush, Offset(cx - 4.0f * u, headTop + 1.5f * u), Size(8.0f * u, 5.1f * u))
+        drawPlushOutline(Color(0xFF451A03), Offset(cx - 4.0f * u, headTop + 1.5f * u), Size(8.0f * u, 5.1f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         drawOval(cream, Offset(cx - 2.6f * u, headTop + 3.9f * u), Size(5.2f * u, 2.5f * u))
         drawGlossyEyes(cx, headTop + 3.6f * u, 1.75f * u, 0.70f * u, u, sleep, blink, alpha)
         drawOval(Color(0xFF1E293B).copy(alpha = alpha), Offset(cx - 0.65f * u, headTop + 4.3f * u), Size(1.3f * u, 0.8f * u))
@@ -547,15 +627,19 @@ object SmoothPetRenderer {
         if (!sleep) {
             drawPaws(cx, bottomY, u, stride, Color(0xFFBE123C), alpha)
             drawOval(redBrush, Offset(cx - 3.5f * u, bottomY - 4.6f * u), Size(7.0f * u, 4.2f * u))
+            drawPlushOutline(Color(0xFF881337), Offset(cx - 3.5f * u, bottomY - 4.6f * u), Size(7.0f * u, 4.2f * u), u, alpha)
             drawOval(Color(0xFFFDE68A).copy(alpha = alpha), Offset(cx - 1.9f * u, bottomY - 4.1f * u), Size(3.8f * u, 3.2f * u))
         } else {
             drawOval(redBrush, Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u))
+            drawPlushOutline(Color(0xFF881337), Offset(cx - 4.3f * u, bottomY - 3.5f * u), Size(8.6f * u, 3.5f * u), u, alpha)
         }
 
         // Golden horns
         drawLine(gold, Offset(cx - 2.2f * u, headTop + 2.0f * u), Offset(cx - 3.0f * u, headTop + 0.1f * u), strokeWidth = 0.9f * u, cap = StrokeCap.Round)
         drawLine(gold, Offset(cx + 2.2f * u, headTop + 2.0f * u), Offset(cx + 3.0f * u, headTop + 0.1f * u), strokeWidth = 0.9f * u, cap = StrokeCap.Round)
         drawOval(redBrush, Offset(cx - 4.0f * u, headTop + 1.4f * u), Size(8.0f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF881337), Offset(cx - 4.0f * u, headTop + 1.4f * u), Size(8.0f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop, u, alpha)
         drawGlossyEyes(cx, headTop + 3.7f * u, 1.8f * u, 0.72f * u, u, sleep, blink, alpha, Color(0xFF111827))
         drawCircle(Color(0xFFFDE047).copy(alpha = alpha), 0.35f * u, Offset(cx - 1.1f * u, headTop + 5.1f * u))
         drawCircle(Color(0xFFFDE047).copy(alpha = alpha), 0.35f * u, Offset(cx + 1.1f * u, headTop + 5.1f * u))
@@ -571,14 +655,18 @@ object SmoothPetRenderer {
         if (!sleep) {
             drawPaws(cx, bottomY, u, stride, Color(0xFFFACC15), alpha)
             drawOval(owlBrush, Offset(cx - 4.0f * u, bottomY - 7.5f * u), Size(8.0f * u, 6.8f * u))
+            drawPlushOutline(Color(0xFF312E81), Offset(cx - 4.0f * u, bottomY - 7.5f * u), Size(8.0f * u, 6.8f * u), u, alpha)
             drawOval(Color(0xFFE0E7FF).copy(alpha = alpha), Offset(cx - 2.6f * u, bottomY - 4.8f * u), Size(5.2f * u, 3.6f * u))
         } else {
             drawOval(owlBrush, Offset(cx - 4.3f * u, bottomY - 3.6f * u), Size(8.6f * u, 3.6f * u))
+            drawPlushOutline(Color(0xFF312E81), Offset(cx - 4.3f * u, bottomY - 3.6f * u), Size(8.6f * u, 3.6f * u), u, alpha)
         }
 
         // Ear tufts
         drawPointedEars(cx, headTop + 0.2f * u, u, Color(0xFF4338CA), Color(0xFFA5B4FC), alpha, earSpread = 2.7f, earHeight = 2.2f)
         drawOval(owlBrush, Offset(cx - 4.0f * u, headTop + 1.3f * u), Size(8.0f * u, 5.2f * u))
+        drawPlushOutline(Color(0xFF312E81), Offset(cx - 4.0f * u, headTop + 1.3f * u), Size(8.0f * u, 5.2f * u), u, alpha)
+        drawPlushHeadCrownHighlight(cx, headTop - 0.1f * u, u, alpha)
         // Big owl eye discs
         drawCircle(Color(0xFFFEF08A).copy(alpha = alpha), 1.45f * u, Offset(cx - 1.85f * u, headTop + 3.7f * u))
         drawCircle(Color(0xFFFEF08A).copy(alpha = alpha), 1.45f * u, Offset(cx + 1.85f * u, headTop + 3.7f * u))
@@ -614,6 +702,13 @@ object SmoothPetRenderer {
             topLeft = Offset(cx - 4.4f * u - squishX * 0.5f, bodyTop),
             size = Size(8.8f * u + squishX, bodyH),
             cornerRadius = CornerRadius(4.2f * u, 4.2f * u)
+        )
+        drawRoundRect(
+            color = Color(0xFF115E59).copy(alpha = alpha * 0.85f),
+            topLeft = Offset(cx - 4.4f * u - squishX * 0.5f, bodyTop),
+            size = Size(8.8f * u + squishX, bodyH),
+            cornerRadius = CornerRadius(4.2f * u, 4.2f * u),
+            style = Stroke(width = (0.36f * u).coerceAtLeast(1.1f), join = StrokeJoin.Round)
         )
         // Specular jelly highlight bubble
         drawOval(Color.White.copy(alpha = 0.45f * alpha), Offset(cx - 2.8f * u, bodyTop + 0.8f * u), Size(2.2f * u, 1.0f * u))

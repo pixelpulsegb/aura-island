@@ -50,14 +50,14 @@ class PetEngineTest {
         }
         runCurrent()
 
-        // Walk 2,500 steps -> 25 buckets (+125 coins) + 2,500 milestone (+25 coins) + level-ups
+        // Walk 2,500 steps -> 25 buckets (+50 coins) + 2,500 milestone (+15 coins) + level-ups (+30)
         engine.addSteps(2_500)
         runCurrent()
 
         val after2500 = engine.state.value
         assertEquals(2_500, after2500.todaySteps)
         assertTrue(after2500.level >= 2)
-        assertTrue(after2500.coins > initialCoins + 150)
+        assertTrue(after2500.coins > initialCoins + 65)
         assertEquals(1, emitted.size)
         assertTrue(emitted.first().title.contains("2,500"))
 
@@ -92,25 +92,25 @@ class PetEngineTest {
         val engine = PetEngine(backgroundScope, store = null, epochDayProvider = { 20_000L })
         val startingCoins = engine.state.value.coins
 
-        // Feed treat costs 10 coins
+        // Feed treat costs 15 coins
         assertTrue(engine.feedTreat())
-        assertEquals(startingCoins - 10, engine.state.value.coins)
+        assertEquals(startingCoins - PetEngine.TREAT_COST_COINS, engine.state.value.coins)
 
         // Record Island Jump game
-        engine.recordJumpGameResult(score = 14, coinsCollected = 25)
+        engine.recordJumpGameResult(score = 14, coinsCollected = 250)
         assertEquals(14, engine.state.value.jumpHighScore)
-        assertEquals(startingCoins - 10 + 25, engine.state.value.coins)
+        assertEquals(startingCoins - PetEngine.TREAT_COST_COINS + 250, engine.state.value.coins)
 
-        // Unlock & equip Cozy Beanie (90 coins)
+        // Unlock & equip Cozy Beanie (260 coins)
         assertTrue(engine.selectOrUnlockAccessory(PetAccessory.COZY_BEANIE))
         assertEquals(PetAccessory.COZY_BEANIE, engine.state.value.equippedAccessory)
         assertTrue(PetAccessory.COZY_BEANIE in engine.state.value.unlockedAccessories)
 
-        // Not enough coins yet for Kitsune Fox (320 coins)
+        // Not enough coins yet for Kitsune Fox (1,300 coins)
         assertFalse(engine.selectOrUnlockSpecies(PetSpecies.KITSUNE_FOX))
 
-        // Earn coins via steps and unlock Yuzu Shiba (180 coins)
-        engine.addSteps(4_000)
+        // Earn coins via steps and unlock Yuzu Shiba (550 coins)
+        engine.addSteps(15_000)
         assertTrue(engine.selectOrUnlockSpecies(PetSpecies.YUZU_SHIBA))
         assertEquals(PetSpecies.YUZU_SHIBA, engine.state.value.activeSpecies)
         assertEquals("Yuzu", engine.state.value.petName)
@@ -204,7 +204,7 @@ class PetEngineTest {
         assertEquals(5, state.level)
         assertEquals(PetPlacementMode.INSIDE, state.placementMode)
         assertEquals(2_150, state.todaySteps)
-        assertEquals(505, state.coins)
+        assertEquals(500 + PetEngine.COINS_PER_100_STEPS, state.coins)
         assertTrue(state.healthConnectSupported)
         assertTrue(state.healthConnectGranted)
         assertTrue(savedStates.isNotEmpty())
@@ -257,8 +257,8 @@ class PetEngineTest {
         assertEquals(PetEngine.MAX_POOP_COUNT, engine.state.value.poopCount)
         assertEquals(100 - 3 * 22, engine.state.value.hygiene)
 
-        // Cleaning 1 poop awards +12 coins, cleaning remaining restores hygiene to 100%
-        // (10 meals gave 120 XP, cleaning 3 poops gives +36 XP -> levels up to Lv.2 for +25 bonus coins)
+        // Cleaning 1 poop awards COINS_PER_POOP_CLEANED, cleaning remaining restores hygiene to 100%
+        // (10 meals gave 120 XP, cleaning 3 poops gives +36 XP -> levels up to Lv.2 for +15 bonus coins)
         val coinsBeforeClean = engine.state.value.coins
         assertEquals(1, engine.cleanPoop(singleOnly = true))
         assertEquals(2, engine.state.value.poopCount)
@@ -268,12 +268,16 @@ class PetEngineTest {
         assertEquals(0, engine.state.value.poopCount)
         assertEquals(100, engine.state.value.hygiene)
         assertEquals(2, engine.state.value.level)
-        assertEquals(coinsBeforeClean + 3 * PetEngine.COINS_PER_POOP_CLEANED + 25, engine.state.value.coins)
+        assertEquals(coinsBeforeClean + 3 * PetEngine.COINS_PER_POOP_CLEANED + 15, engine.state.value.coins)
 
-        // Headpat wakes & boosts mood and awards bonus coins after cooldown
+        // Headpat wakes & boosts mood and awards bonus coin on first pat, respects 30s cooldown
         nowMs += 10_000L
         assertTrue(engine.petHeadpat())
         assertEquals(100, engine.state.value.mood)
+        nowMs += 5_000L
+        assertFalse(engine.petHeadpat())
+        nowMs += PetEngine.HEADPAT_COIN_COOLDOWN_MS
+        assertTrue(engine.petHeadpat())
 
         // Record Snack Catch and Star Tap mini-game scores
         engine.recordCatchGameResult(score = 90, coinsCollected = 18)
@@ -288,5 +292,31 @@ class PetEngineTest {
         assertEquals(PetEngine.CARE_STAT_FLOOR, engine.state.value.mood)
         assertEquals(PetEngine.CARE_STAT_FLOOR, engine.state.value.energy)
         assertEquals(PetEngine.MAX_POOP_COUNT, engine.state.value.poopCount)
+    }
+
+    @Test
+    fun habitatUnlockAndSelectionRespectsCoinsAndPersists() = runTest {
+        val engine = PetEngine(backgroundScope, store = null, epochDayProvider = { 20_020L })
+        assertEquals(PetHabitat.COZY_BEDROOM, engine.state.value.activeHabitat)
+        assertTrue(PetHabitat.COZY_BEDROOM in engine.state.value.unlockedHabitats)
+        assertEquals(50, engine.state.value.coins)
+
+        // Sunlit Desk costs 450 coins -> rejected initially
+        assertFalse(engine.selectOrUnlockHabitat(PetHabitat.COZY_DESK))
+        assertEquals(PetHabitat.COZY_BEDROOM, engine.state.value.activeHabitat)
+
+        // Earn coins via mini-game score and unlock Sunlit Desk
+        engine.recordJumpGameResult(score = 40, coinsCollected = 420)
+        assertTrue(engine.selectOrUnlockHabitat(PetHabitat.COZY_DESK))
+        assertEquals(PetHabitat.COZY_DESK, engine.state.value.activeHabitat)
+        assertTrue(PetHabitat.COZY_DESK in engine.state.value.unlockedHabitats)
+        assertEquals(20, engine.state.value.coins)
+
+        // Switching back and forth between unlocked habitats charges zero coins
+        assertTrue(engine.selectOrUnlockHabitat(PetHabitat.COZY_BEDROOM))
+        assertEquals(PetHabitat.COZY_BEDROOM, engine.state.value.activeHabitat)
+        assertTrue(engine.selectOrUnlockHabitat(PetHabitat.COZY_DESK))
+        assertEquals(PetHabitat.COZY_DESK, engine.state.value.activeHabitat)
+        assertEquals(20, engine.state.value.coins)
     }
 }

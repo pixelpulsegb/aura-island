@@ -174,14 +174,14 @@ fun SnackCatchMiniGame(
                         when (d.kind) {
                             FallingItemKind.SNACK -> {
                                 localScore += 10
-                                localCoins += 2
+                                localCoins += 1
                                 score = localScore
                                 runCoins = localCoins
                                 actionBus.emit(IslandAction.PerformHaptic)
                             }
                             FallingItemKind.GOLDEN_STAR -> {
                                 localScore += 20
-                                localCoins += 4
+                                localCoins += 2
                                 score = localScore
                                 runCoins = localCoins
                                 actionBus.emit(IslandAction.PerformHaptic)
@@ -539,7 +539,7 @@ fun StarTapMiniGame(
                             if (hitIdx >= 0) {
                                 val hit = game.stars.removeAt(hitIdx)
                                 val pts = if (hit.isComet) 25 else 10
-                                val coins = if (hit.isComet) 5 else 2
+                                val coins = if (hit.isComet) 2 else 1
                                 game.runScore += pts
                                 game.runCoins += coins
                                 score = game.runScore
@@ -646,7 +646,7 @@ fun StarTapMiniGame(
             Text(
                 text = when (phase) {
                     MiniGamePhase.READY -> "High score: ${petState.starsHighScore}"
-                    MiniGamePhase.RUNNING -> "Tap stars (+2 🪙) & comets (+5 🪙)"
+                    MiniGamePhase.RUNNING -> "Tap stars (+1 🪙) & comets (+2 🪙)"
                     MiniGamePhase.GAME_OVER -> "Score $score • +$runCoins 🪙"
                 },
                 color = Color.White.copy(alpha = 0.74f),

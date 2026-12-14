@@ -42,7 +42,7 @@ data class PetSpecies(
             id = "yuzu_shiba",
             defaultName = "Yuzu",
             speciesLabel = "Shiba Inu",
-            unlockCostCoins = 180,
+            unlockCostCoins = 550,
             accentArgb = 0xFFED8936,
             lightAccentArgb = 0xFF92400E,
             tagline = "Zoomie-powered pup fueled by daily walks"
@@ -52,7 +52,7 @@ data class PetSpecies(
             id = "pip_axolotl",
             defaultName = "Pip",
             speciesLabel = "Axolotl",
-            unlockCostCoins = 240,
+            unlockCostCoins = 850,
             accentArgb = 0xFFF687B3,
             lightAccentArgb = 0xFF9D174D,
             tagline = "Smiling pastel buddy who bounces to music"
@@ -62,7 +62,7 @@ data class PetSpecies(
             id = "kitsune_fox",
             defaultName = "Kitsune",
             speciesLabel = "Pixel Fox",
-            unlockCostCoins = 320,
+            unlockCostCoins = 1_300,
             accentArgb = 0xFFFB923C,
             lightAccentArgb = 0xFF9A3412,
             tagline = "Nimble spirit fox unlocked by dedicated walkers"
@@ -72,7 +72,7 @@ data class PetSpecies(
             id = "bamboo_panda",
             defaultName = "Boba",
             speciesLabel = "Giant Panda",
-            unlockCostCoins = 120,
+            unlockCostCoins = 350,
             accentArgb = 0xFFA7F3D0,
             lightAccentArgb = 0xFF065F46,
             tagline = "Sleepy bamboo muncher who loves slow strolls"
@@ -82,7 +82,7 @@ data class PetSpecies(
             id = "cloud_bunny",
             defaultName = "Mallow",
             speciesLabel = "Lop Bunny",
-            unlockCostCoins = 150,
+            unlockCostCoins = 450,
             accentArgb = 0xFFC4B5FD,
             lightAccentArgb = 0xFF5B21B6,
             tagline = "Fluffy cloud hopper who bounces on every beat"
@@ -92,7 +92,7 @@ data class PetSpecies(
             id = "pebble_penguin",
             defaultName = "Pingu",
             speciesLabel = "Emperor Penguin",
-            unlockCostCoins = 200,
+            unlockCostCoins = 650,
             accentArgb = 0xFF7DD3FC,
             lightAccentArgb = 0xFF075985,
             tagline = "Dapper waddler who slides across the island"
@@ -102,7 +102,7 @@ data class PetSpecies(
             id = "sprout_frog",
             defaultName = "Matcha",
             speciesLabel = "Leaf Frog",
-            unlockCostCoins = 220,
+            unlockCostCoins = 750,
             accentArgb = 0xFF86EFAC,
             lightAccentArgb = 0xFF166534,
             tagline = "Cheerful pond buddy who leaps for step streaks"
@@ -112,7 +112,7 @@ data class PetSpecies(
             id = "rusty_red_panda",
             defaultName = "Maple",
             speciesLabel = "Red Panda",
-            unlockCostCoins = 280,
+            unlockCostCoins = 1_000,
             accentArgb = 0xFFFCA5A5,
             lightAccentArgb = 0xFF991B1B,
             tagline = "Fluffy autumn acrobat who loves juggling"
@@ -122,7 +122,7 @@ data class PetSpecies(
             id = "star_corgi",
             defaultName = "Biscuit",
             speciesLabel = "Pembroke Corgi",
-            unlockCostCoins = 300,
+            unlockCostCoins = 1_150,
             accentArgb = 0xFFFDE047,
             lightAccentArgb = 0xFF854D0E,
             tagline = "Royal loaf pup powered by treats and walkies"
@@ -132,7 +132,7 @@ data class PetSpecies(
             id = "bubble_otter",
             defaultName = "Nori",
             speciesLabel = "Sea Otter",
-            unlockCostCoins = 360,
+            unlockCostCoins = 1_500,
             accentArgb = 0xFF67E8F9,
             lightAccentArgb = 0xFF155E75,
             tagline = "Playful river buddy who never drops its shell"
@@ -142,7 +142,7 @@ data class PetSpecies(
             id = "ember_dragon",
             defaultName = "Ignis",
             speciesLabel = "Baby Dragon",
-            unlockCostCoins = 440,
+            unlockCostCoins = 1_800,
             accentArgb = 0xFFFB7185,
             lightAccentArgb = 0xFF9F1239,
             tagline = "Tiny pocket dragon with a fiery step streak"
@@ -152,7 +152,7 @@ data class PetSpecies(
             id = "luna_owl",
             defaultName = "Hoot",
             speciesLabel = "Moon Owl",
-            unlockCostCoins = 500,
+            unlockCostCoins = 2_100,
             accentArgb = 0xFFA5B4FC,
             lightAccentArgb = 0xFF3730A3,
             tagline = "Starry night watchman perched above your apps"
@@ -162,7 +162,7 @@ data class PetSpecies(
             id = "cosmo_alien",
             defaultName = "Nova",
             speciesLabel = "Star Slime",
-            unlockCostCoins = 600,
+            unlockCostCoins = 2_500,
             accentArgb = 0xFF5EEAD4,
             lightAccentArgb = 0xFF115E59,
             tagline = "Glowing space jelly unlocked by legend walkers"
@@ -200,22 +200,40 @@ enum class PetAccessory(
     val emoji: String
 ) {
     NONE("none", "No Hat", 0, "—"),
-    COZY_BEANIE("beanie", "Cozy Beanie", 90, "🧶"),
-    TINY_CROWN("crown", "Tiny Crown", 120, "👑"),
-    COOL_SHADES("shades", "Cool Shades", 150, "🕶️"),
-    AURORA_HALO("halo", "Aurora Halo", 200, "✨"),
-    PARTY_HAT("party_hat", "Party Hat", 80, "🥳"),
-    BOW_TIE("bow_tie", "Bow Tie", 100, "🎀"),
-    CHEF_HAT("chef_hat", "Chef Hat", 110, "👨‍🍳"),
-    COZY_SCARF("cozy_scarf", "Cozy Scarf", 115, "🧣"),
-    FLOWER_CROWN("flower_crown", "Flower Crown", 130, "🌸"),
-    PIRATE_PATCH("pirate_patch", "Pirate Patch", 140, "🏴‍☠️"),
-    WIZARD_HAT("wizard_hat", "Wizard Hat", 160, "🧙"),
-    HEADPHONES("headphones", "DJ Headphones", 170, "🎧");
+    COZY_BEANIE("beanie", "Cozy Beanie", 260, "🧶"),
+    TINY_CROWN("crown", "Tiny Crown", 420, "👑"),
+    COOL_SHADES("shades", "Cool Shades", 520, "🕶️"),
+    AURORA_HALO("halo", "Aurora Halo", 750, "✨"),
+    PARTY_HAT("party_hat", "Party Hat", 220, "🥳"),
+    BOW_TIE("bow_tie", "Bow Tie", 300, "🎀"),
+    CHEF_HAT("chef_hat", "Chef Hat", 340, "👨‍🍳"),
+    COZY_SCARF("cozy_scarf", "Cozy Scarf", 360, "🧣"),
+    FLOWER_CROWN("flower_crown", "Flower Crown", 450, "🌸"),
+    PIRATE_PATCH("pirate_patch", "Pirate Patch", 480, "🏴‍☠️"),
+    WIZARD_HAT("wizard_hat", "Wizard Hat", 580, "🧙"),
+    HEADPHONES("headphones", "DJ Headphones", 620, "🎧");
 
     companion object {
         fun fromId(id: String?): PetAccessory =
             entries.firstOrNull { it.id == id || it.name == id } ?: NONE
+    }
+}
+
+enum class PetHabitat(
+    val id: String,
+    val displayName: String,
+    val costCoins: Int,
+    val emoji: String,
+    val tagline: String
+) {
+    COZY_BEDROOM("bedroom", "Cozy Bedroom", 0, "🛏️", "Warm striped wallpaper, window & rug"),
+    COZY_DESK("cozy_desk", "Sunlit Desk", 450, "🪴", "Sunlit window, oak desk, succulent & matcha mug"),
+    STARLIGHT_ROOFTOP("starlight_rooftop", "Starlight Rooftop", 800, "🌃", "Twilight skyline, twinkling stars & crescent moon"),
+    MOONLIT_POND("moonlit_pond", "Moonlit Pond", 1_200, "🪷", "Tranquil lotus pond, fireflies & water ripples");
+
+    companion object {
+        fun fromId(id: String?): PetHabitat =
+            entries.firstOrNull { it.id == id || it.name == id } ?: COZY_BEDROOM
     }
 }
 
@@ -258,8 +276,10 @@ data class PetState(
     val unlockedSpecies: Set<PetSpecies> = PetSpecies.entries.filter { it.unlockCostCoins == 0 }.toSet(),
     val equippedAccessory: PetAccessory = PetAccessory.NONE,
     val unlockedAccessories: Set<PetAccessory> = setOf(PetAccessory.NONE),
+    val activeHabitat: PetHabitat = PetHabitat.COZY_BEDROOM,
+    val unlockedHabitats: Set<PetHabitat> = setOf(PetHabitat.COZY_BEDROOM),
     val petName: String = "Mochi",
-    val coins: Int = 120,
+    val coins: Int = 50,
     val xp: Int = 0,
     val level: Int = 1,
     val mood: Int = 86,

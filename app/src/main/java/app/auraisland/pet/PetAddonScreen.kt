@@ -673,6 +673,34 @@ fun PetStudioScreen(
                         )
                     }
                 }
+
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "Room Themes (${PetHabitat.entries.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PetHabitat.entries.forEach { hab ->
+                        val unlocked = hab in petState.unlockedHabitats
+                        val active = petState.activeHabitat == hab
+                        val suffix = when {
+                            active -> " ✓"
+                            unlocked -> ""
+                            else -> " (🪙${hab.costCoins})"
+                        }
+                        FilterChip(
+                            selected = active,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            onClick = { app.petEngine.selectOrUnlockHabitat(hab) },
+                            label = { Text("${hab.emoji} ${hab.displayName}$suffix") }
+                        )
+                    }
+                }
             }
         }
 

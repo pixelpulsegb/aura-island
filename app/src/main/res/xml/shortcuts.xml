@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="pet_room"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_pets"
+        android:shortcutShortLabel="@string/shortcut_pet_room_short"
+        android:shortcutLongLabel="@string/shortcut_pet_room_long">
+        <intent
+            android:action="app.auraisland.SHORTCUT_PETS"
+            android:targetPackage="app.auraisland"
+            android:targetClass="app.auraisland.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="cutout_tuner"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_look"
+        android:shortcutShortLabel="@string/shortcut_cutout_tuner_short"
+        android:shortcutLongLabel="@string/shortcut_cutout_tuner_long">
+        <intent
+            android:action="app.auraisland.SHORTCUT_LOOK"
+            android:targetPackage="app.auraisland"
+            android:targetClass="app.auraisland.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="live_cards"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_cards"
+        android:shortcutShortLabel="@string/shortcut_cards_short"
+        android:shortcutLongLabel="@string/shortcut_cards_long">
+        <intent
+            android:action="app.auraisland.SHORTCUT_CARDS"
+            android:targetPackage="app.auraisland"
+            android:targetClass="app.auraisland.MainActivity" />
+    </shortcut>
+</shortcuts>

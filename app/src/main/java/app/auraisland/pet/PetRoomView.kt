@@ -32,8 +32,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,7 +55,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -90,6 +100,9 @@ private class RoomCanvasEngine {
     var hopFrames = 0
     var walkingToBowl = false
     var eatingFrames = 0
+    var patAnimFrames = 0
+    var cookieBiteBurstFrames = 0
+    var cookieCelebFrames = 0
     var activity = RoomActivity.CHILL
     var activityTicks = 150
     var patrolDir = 1f
@@ -193,6 +206,9 @@ fun CozyPetRoomView(
                 if (petState.isSleeping) {
                     room.walkingToBowl = false
                     room.eatingFrames = 0
+                    room.patAnimFrames = 0
+                    room.cookieBiteBurstFrames = 0
+                    room.cookieCelebFrames = 0
                     room.ballActive = false
                     room.activity = RoomActivity.CHILL
                     room.targetX = BED_CENTER_X
@@ -205,14 +221,25 @@ fun CozyPetRoomView(
                     if (abs(room.targetX - room.petX) < 0.02f && abs(room.targetY - room.petY) < 0.02f) {
                         room.walkingToBowl = false
                         room.eatingFrames = 155
+                        room.cookieCelebFrames = 0
                         room.facingLeft = false
                     }
                 } else if (room.eatingFrames > 0) {
+                    val prevEating = room.eatingFrames
                     room.eatingFrames -= 1
                     room.activity = RoomActivity.CHILL
                     room.targetX = BOWL_CENTER_X - 0.105f
                     room.targetY = BOWL_CENTER_Y + 0.01f
                     room.facingLeft = false
+                    if (prevEating == 118 || prevEating == 78 || prevEating == 38) {
+                        room.cookieBiteBurstFrames = 24
+                        room.hopFrames = 8
+                    }
+                    if (room.eatingFrames == 0) {
+                        room.cookieCelebFrames = 55
+                        room.hopFrames = 18
+                        room.spawnSparkles(room.petX, room.petY - 0.20f)
+                    }
                 } else {
                     room.activityTicks -= 1
                     if (room.activityTicks <= 0) {
@@ -323,6 +350,9 @@ fun CozyPetRoomView(
                 }
 
                 if (room.hopFrames > 0) room.hopFrames -= 1
+                if (room.patAnimFrames > 0) room.patAnimFrames -= 1
+                if (room.cookieBiteBurstFrames > 0) room.cookieBiteBurstFrames -= 1
+                if (room.cookieCelebFrames > 0) room.cookieCelebFrames -= 1
 
                 var i = room.particles.size - 1
                 while (i >= 0) {
@@ -353,9 +383,10 @@ fun CozyPetRoomView(
         onHaptic()
         val gotCoins = petEngine.petHeadpat()
         room.hopFrames = 16
+        room.patAnimFrames = 130
         room.spawnHearts(room.petX, room.petY - 0.24f)
         statusToast = if (gotCoins) {
-            "${petState.petName} purrs! +14% Mood & +3 🪙"
+            "${petState.petName} purrs! +14% Mood & +${PetEngine.COINS_PER_HEADPAT} 🪙"
         } else {
             "${petState.petName} is glowing with happiness!"
         }
@@ -453,98 +484,12 @@ fun CozyPetRoomView(
                 val floorY = h * 0.70f
                 val isSleep = petState.isSleeping
 
-                // 1. Cozy striped wallpaper wall
-                val wallBase = if (isSleep) Color(0xFF14182B) else Color(0xFF282E4A)
-                val wallStripe = if (isSleep) Color(0xFF1A2038) else Color(0xFF303859)
-                drawRect(wallBase, Offset.Zero, Size(w, floorY))
-                val stripeW = w / 12f
-                for (i in 0 until 12 step 2) {
-                    drawRect(wallStripe, Offset(i * stripeW, 0f), Size(stripeW, floorY))
-                }
-                // Wall baseboard
-                drawRect(
-                    color = if (isSleep) Color(0xFF2A2139) else Color(0xFF4B3832),
-                    topLeft = Offset(0f, floorY - 5.dp.toPx()),
-                    size = Size(w, 5.dp.toPx())
-                )
-
-                // 2. Day / Night Window (top center-left)
-                val winW = w * 0.23f
-                val winH = h * 0.32f
-                val winLeft = w * 0.40f
-                val winTop = h * 0.10f
-                drawRoundRect(
-                    color = if (isSleep) Color(0xFF0B1026) else Color(0xFF60A5FA),
-                    topLeft = Offset(winLeft, winTop),
-                    size = Size(winW, winH),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                )
-                if (isSleep) {
-                    // Twinkling pixel stars & glowing crescent moon
-                    drawCircle(Color(0xFFFDE047), radius = 5.dp.toPx(), center = Offset(winLeft + winW * 0.72f, winTop + winH * 0.34f))
-                    drawCircle(Color(0xFF0B1026), radius = 4.2.dp.toPx(), center = Offset(winLeft + winW * 0.76f, winTop + winH * 0.30f))
-                    val starAlpha = 0.55f + 0.4f * abs(sin(tick * 0.04f))
-                    drawRect(Color.White.copy(alpha = starAlpha), Offset(winLeft + winW * 0.22f, winTop + winH * 0.28f), Size(2.dp.toPx(), 2.dp.toPx()))
-                    drawRect(Color.White.copy(alpha = starAlpha), Offset(winLeft + winW * 0.48f, winTop + winH * 0.62f), Size(2.dp.toPx(), 2.dp.toPx()))
-                } else {
-                    // Daytime sun & pixel cloud
-                    drawCircle(Color(0xFFFACC15), radius = 5.dp.toPx(), center = Offset(winLeft + winW * 0.74f, winTop + winH * 0.32f))
-                    val cloudOffset = ((tick * 0.14f) % (winW * 0.45f))
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = 0.85f),
-                        topLeft = Offset(winLeft + winW * 0.12f + cloudOffset * 0.4f, winTop + winH * 0.46f),
-                        size = Size(winW * 0.36f, 6.dp.toPx()),
-                        cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-                    )
-                }
-                // Window mullions & sill
-                drawRect(Color(0xFF94A3B8).copy(alpha = 0.6f), Offset(winLeft + winW / 2f - 1.dp.toPx(), winTop), Size(2.dp.toPx(), winH))
-                drawRect(Color(0xFF94A3B8).copy(alpha = 0.6f), Offset(winLeft, winTop + winH / 2f - 1.dp.toPx()), Size(winW, 2.dp.toPx()))
-                drawRect(Color(0xFF64748B), Offset(winLeft - 3.dp.toPx(), winTop + winH), Size(winW + 6.dp.toPx(), 4.dp.toPx()))
-
-                // Framed mini pixel heart painting on right wall
-                val picX = w * 0.76f
-                val picY = h * 0.14f
-                drawRect(Color(0xFF78350F), Offset(picX, picY), Size(24.dp.toPx(), 19.dp.toPx()))
-                drawRect(Color(0xFFFEF3C7), Offset(picX + 2.5.dp.toPx(), picY + 2.5.dp.toPx()), Size(19.dp.toPx(), 14.dp.toPx()))
-                drawRect(accent, Offset(picX + 8.dp.toPx(), picY + 6.dp.toPx()), Size(8.dp.toPx(), 7.dp.toPx()))
-
-                // 3. Warm wooden plank floor & cozy rug
-                drawRect(
-                    color = if (isSleep) Color(0xFF3E2723) else Color(0xFF7C4A2D),
-                    topLeft = Offset(0f, floorY),
-                    size = Size(w, h - floorY)
-                )
-                val plankColor = if (isSleep) Color(0xFF2E1B18) else Color(0xFF5D341E)
-                for (row in 1..2) {
-                    val py = floorY + ((h - floorY) / 3f) * row
-                    drawLine(plankColor, Offset(0f, py), Offset(w, py), strokeWidth = 1.2.dp.toPx())
-                }
-                // Cozy oval rug spanning center-floor
-                drawRoundRect(
-                    color = accent.copy(alpha = if (isSleep) 0.22f else 0.36f),
-                    topLeft = Offset(w * 0.28f, floorY + 6.dp.toPx()),
-                    size = Size(w * 0.44f, (h - floorY - 12.dp.toPx()).coerceAtLeast(10.dp.toPx())),
-                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
-                )
-
-                // 4. Bedside Lamp (left-mid)
-                val lampX = w * 0.29f
-                val lampBaseY = floorY + 2.dp.toPx()
-                if (!isSleep) {
-                    drawCircle(
-                        color = Color(0xFFFDE047).copy(alpha = 0.20f),
-                        radius = 22.dp.toPx(),
-                        center = Offset(lampX, floorY - 22.dp.toPx())
-                    )
-                }
-                drawRect(Color(0xFF94A3B8), Offset(lampX - 1.5.dp.toPx(), lampBaseY - 18.dp.toPx()), Size(3.dp.toPx(), 18.dp.toPx()))
-                drawRect(Color(0xFF64748B), Offset(lampX - 5.dp.toPx(), lampBaseY - 3.dp.toPx()), Size(10.dp.toPx(), 3.dp.toPx()))
-                drawRoundRect(
-                    color = if (isSleep) Color(0xFF475569) else Color(0xFFFBBF24),
-                    topLeft = Offset(lampX - 7.5.dp.toPx(), lampBaseY - 27.dp.toPx()),
-                    size = Size(15.dp.toPx(), 10.dp.toPx()),
-                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                // 1-4. Active Room Habitat Backdrop (Cozy Bedroom / Sunlit Desk / Starlight Rooftop / Moonlit Pond)
+                drawRoomHabitatBackdrop(
+                    habitat = petState.activeHabitat,
+                    accent = accent,
+                    isSleep = isSleep,
+                    tick = tick
                 )
 
                 // 5. Cozy Pixel Bed (left side)
@@ -719,10 +664,120 @@ fun CozyPetRoomView(
                             size = Size(4.dp.toPx(), 4.dp.toPx())
                         )
                     } else {
+                        drawRoomHeart(
+                            center = Offset(part.x * w, part.y * h),
+                            sizePx = 6.5.dp.toPx(),
+                            color = part.color,
+                            alpha = a
+                        )
+                    }
+                }
+
+                // 9b. Interactive Headpat Hand & 10 Rising Hearts
+                if (room.patAnimFrames > 0) {
+                    val hp = (1f - room.patAnimFrames / 130f).coerceIn(0f, 1f)
+                    val petTopY = petBottomY - 10f * pxSize
+                    val petMidY = petBottomY - 5f * pxSize
+                    val glowAlpha = (1f - hp).coerceIn(0f, 1f)
+                    drawCircle(
+                        color = Color(0xFFFB7185).copy(alpha = 0.22f * glowAlpha),
+                        radius = 11f * pxSize * (0.9f + hp * 0.35f),
+                        center = Offset(petCenterX, petMidY)
+                    )
+                    val heartOffsets = floatArrayOf(-0.28f, -0.18f, -0.08f, 0.04f, 0.16f, 0.27f, -0.22f, -0.02f, 0.12f, 0.22f)
+                    for (idx in heartOffsets.indices) {
+                        val localP = ((hp - idx * 0.05f) / 0.65f).coerceIn(0f, 1f)
+                        if (localP > 0f && localP < 1f) {
+                            val sway = sin(localP * 2.5f * PI.toFloat() + idx) * 6.dp.toPx()
+                            val hx = petCenterX + heartOffsets[idx] * w * 0.36f + sway
+                            val hy = petTopY - localP * h * 0.42f - (idx % 3) * 4.dp.toPx()
+                            val heartSize = (7f + (idx % 3) * 2.5f).dp.toPx() * (1f - localP * 0.2f)
+                            drawRoomHeart(
+                                center = Offset(hx, hy),
+                                sizePx = heartSize,
+                                color = if (idx % 2 == 0) Color(0xFFFB7185) else Color(0xFFF43F5E),
+                                alpha = (1f - localP).coerceIn(0f, 1f)
+                            )
+                        }
+                    }
+                    val handAlpha = when {
+                        hp < 0.1f -> hp / 0.1f
+                        hp > 0.88f -> (1f - hp) / 0.12f
+                        else -> 1f
+                    }.coerceIn(0f, 1f)
+                    val strokeSway = sin(hp * 6f * PI.toFloat())
+                    val handX = petCenterX + strokeSway * (4.5f * pxSize)
+                    val handY = petTopY - 2.5f * pxSize + abs(strokeSway) * 3.dp.toPx()
+                    drawRoomPettingHand(
+                        center = Offset(handX, handY),
+                        scalePx = 11.dp.toPx(),
+                        tiltDeg = strokeSway * 14f,
+                        alpha = handAlpha
+                    )
+                }
+
+                // 9c. Frosted Sprinkle Cookie 3-Bite Treat over the food bowl + flying crumbs
+                if (room.eatingFrames > 0) {
+                    val bitesTaken = when {
+                        room.eatingFrames > 118 -> 0
+                        room.eatingFrames > 78 -> 1
+                        room.eatingFrames > 38 -> 2
+                        else -> 3
+                    }
+                    if (bitesTaken < 3) {
+                        val chompScale = 1f - bitesTaken * 0.08f
+                        val hoverBob = sin(tick * 0.15f) * 1.6.dp.toPx()
+                        drawRoomFrostedCookie(
+                            center = Offset(bowlX, bowlY - 16.dp.toPx() + hoverBob),
+                            radiusPx = 11.5.dp.toPx() * chompScale,
+                            bitesTaken = bitesTaken
+                        )
+                    }
+                }
+                if (room.cookieBiteBurstFrames > 0) {
+                    val cb = (1f - room.cookieBiteBurstFrames / 24f).coerceIn(0f, 1f)
+                    val crumbAlpha = (1f - cb).coerceIn(0f, 1f)
+                    val crumbColors = listOf(Color(0xFFF59E0B), Color(0xFFF472B6), Color(0xFF78350F), Color(0xFFFDE047))
+                    for (i in 0 until 6) {
+                        val angle = -0.9f + i * 0.36f
+                        val dist = 6.dp.toPx() + cb * 22.dp.toPx()
+                        val px = bowlX + cos(angle) * dist
+                        val py = (bowlY - 14.dp.toPx()) + sin(angle) * dist + cb * cb * 14.dp.toPx()
                         drawCircle(
-                            color = part.color.copy(alpha = a),
-                            radius = 3.2.dp.toPx(),
-                            center = Offset(part.x * w, part.y * h)
+                            color = crumbColors[i % crumbColors.size].copy(alpha = crumbAlpha),
+                            radius = (2.8f - cb * 1.3f).dp.toPx().coerceAtLeast(1.1f),
+                            center = Offset(px, py)
+                        )
+                    }
+                }
+
+                // 9d. Happy radial star burst after finishing the frosted cookie
+                if (room.cookieCelebFrames > 0) {
+                    val cel = (1f - room.cookieCelebFrames / 55f).coerceIn(0f, 1f)
+                    val celAlpha = (1f - cel).coerceIn(0f, 1f)
+                    val petMidY = petBottomY - 5f * pxSize
+                    drawCircle(
+                        color = Color(0xFFFACC15).copy(alpha = 0.26f * celAlpha),
+                        radius = 12f * pxSize * (0.75f + cel * 0.65f),
+                        center = Offset(petCenterX, petMidY)
+                    )
+                    val starColors = listOf(
+                        Color(0xFFFACC15),
+                        Color(0xFFFB7185),
+                        Color(0xFF34D399),
+                        Color(0xFF38BDF8),
+                        Color(0xFFA78BFA)
+                    )
+                    val count = 12
+                    for (i in 0 until count) {
+                        val angle = (i.toFloat() / count) * 2f * PI.toFloat()
+                        val dist = 12.dp.toPx() + cel * 42.dp.toPx()
+                        val px = petCenterX + cos(angle) * dist
+                        val py = petMidY + sin(angle) * dist - cel * 10.dp.toPx()
+                        drawCircle(
+                            color = starColors[i % starColors.size].copy(alpha = celAlpha),
+                            radius = (3.8f - cel * 1.8f).dp.toPx().coerceAtLeast(1.2f),
+                            center = Offset(px, py)
                         )
                     }
                 }
@@ -951,4 +1006,331 @@ private fun RoomCareActionButton(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+private fun DrawScope.drawRoomHabitatBackdrop(
+    habitat: PetHabitat,
+    accent: Color,
+    isSleep: Boolean,
+    tick: Int
+) {
+    val w = size.width
+    val h = size.height
+    val floorY = h * 0.70f
+
+    when (habitat) {
+        PetHabitat.COZY_BEDROOM -> {
+            val wallBase = if (isSleep) Color(0xFF14182B) else Color(0xFF282E4A)
+            val wallStripe = if (isSleep) Color(0xFF1A2038) else Color(0xFF303859)
+            drawRect(wallBase, Offset.Zero, Size(w, floorY))
+            val stripeW = w / 12f
+            for (i in 0 until 12 step 2) {
+                drawRect(wallStripe, Offset(i * stripeW, 0f), Size(stripeW, floorY))
+            }
+            drawRect(
+                color = if (isSleep) Color(0xFF2A2139) else Color(0xFF4B3832),
+                topLeft = Offset(0f, floorY - 5.dp.toPx()),
+                size = Size(w, 5.dp.toPx())
+            )
+            val winW = w * 0.23f
+            val winH = h * 0.32f
+            val winLeft = w * 0.40f
+            val winTop = h * 0.10f
+            drawRoundRect(
+                color = if (isSleep) Color(0xFF0B1026) else Color(0xFF60A5FA),
+                topLeft = Offset(winLeft, winTop),
+                size = Size(winW, winH),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            if (isSleep) {
+                drawCircle(Color(0xFFFDE047), radius = 5.dp.toPx(), center = Offset(winLeft + winW * 0.72f, winTop + winH * 0.34f))
+                drawCircle(Color(0xFF0B1026), radius = 4.2.dp.toPx(), center = Offset(winLeft + winW * 0.76f, winTop + winH * 0.30f))
+                val starAlpha = 0.55f + 0.4f * abs(sin(tick * 0.04f))
+                drawRect(Color.White.copy(alpha = starAlpha), Offset(winLeft + winW * 0.22f, winTop + winH * 0.28f), Size(2.dp.toPx(), 2.dp.toPx()))
+                drawRect(Color.White.copy(alpha = starAlpha), Offset(winLeft + winW * 0.48f, winTop + winH * 0.62f), Size(2.dp.toPx(), 2.dp.toPx()))
+            } else {
+                drawCircle(Color(0xFFFACC15), radius = 5.dp.toPx(), center = Offset(winLeft + winW * 0.74f, winTop + winH * 0.32f))
+                val cloudOffset = ((tick * 0.14f) % (winW * 0.45f))
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.85f),
+                    topLeft = Offset(winLeft + winW * 0.12f + cloudOffset * 0.4f, winTop + winH * 0.46f),
+                    size = Size(winW * 0.36f, 6.dp.toPx()),
+                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                )
+            }
+            drawRect(Color(0xFF94A3B8).copy(alpha = 0.6f), Offset(winLeft + winW / 2f - 1.dp.toPx(), winTop), Size(2.dp.toPx(), winH))
+            drawRect(Color(0xFF94A3B8).copy(alpha = 0.6f), Offset(winLeft, winTop + winH / 2f - 1.dp.toPx()), Size(winW, 2.dp.toPx()))
+            drawRect(Color(0xFF64748B), Offset(winLeft - 3.dp.toPx(), winTop + winH), Size(winW + 6.dp.toPx(), 4.dp.toPx()))
+
+            val picX = w * 0.76f
+            val picY = h * 0.14f
+            drawRect(Color(0xFF78350F), Offset(picX, picY), Size(24.dp.toPx(), 19.dp.toPx()))
+            drawRect(Color(0xFFFEF3C7), Offset(picX + 2.5.dp.toPx(), picY + 2.5.dp.toPx()), Size(19.dp.toPx(), 14.dp.toPx()))
+            drawRect(accent, Offset(picX + 8.dp.toPx(), picY + 6.dp.toPx()), Size(8.dp.toPx(), 7.dp.toPx()))
+
+            drawRect(
+                color = if (isSleep) Color(0xFF3E2723) else Color(0xFF7C4A2D),
+                topLeft = Offset(0f, floorY),
+                size = Size(w, h - floorY)
+            )
+            val plankColor = if (isSleep) Color(0xFF2E1B18) else Color(0xFF5D341E)
+            for (row in 1..2) {
+                val py = floorY + ((h - floorY) / 3f) * row
+                drawLine(plankColor, Offset(0f, py), Offset(w, py), strokeWidth = 1.2.dp.toPx())
+            }
+            drawRoundRect(
+                color = accent.copy(alpha = if (isSleep) 0.22f else 0.36f),
+                topLeft = Offset(w * 0.28f, floorY + 6.dp.toPx()),
+                size = Size(w * 0.44f, (h - floorY - 12.dp.toPx()).coerceAtLeast(10.dp.toPx())),
+                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+            )
+            val lampX = w * 0.29f
+            val lampBaseY = floorY + 2.dp.toPx()
+            if (!isSleep) {
+                drawCircle(
+                    color = Color(0xFFFDE047).copy(alpha = 0.20f),
+                    radius = 22.dp.toPx(),
+                    center = Offset(lampX, floorY - 22.dp.toPx())
+                )
+            }
+            drawRect(Color(0xFF94A3B8), Offset(lampX - 1.5.dp.toPx(), lampBaseY - 18.dp.toPx()), Size(3.dp.toPx(), 18.dp.toPx()))
+            drawRect(Color(0xFF64748B), Offset(lampX - 5.dp.toPx(), lampBaseY - 3.dp.toPx()), Size(10.dp.toPx(), 3.dp.toPx()))
+            drawRoundRect(
+                color = if (isSleep) Color(0xFF475569) else Color(0xFFFBBF24),
+                topLeft = Offset(lampX - 7.5.dp.toPx(), lampBaseY - 27.dp.toPx()),
+                size = Size(15.dp.toPx(), 10.dp.toPx()),
+                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            )
+        }
+
+        PetHabitat.COZY_DESK -> {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = if (isSleep) listOf(Color(0xFF3A2D18), Color(0xFF4D3B1B))
+                    else listOf(Color(0xFFFEF3C7), Color(0xFFFDE68A)),
+                    startY = 0f,
+                    endY = floorY
+                )
+            )
+            // Sunlit window with amber wood frame
+            drawRoundRect(
+                color = if (isSleep) Color(0xFF0F172A) else Color(0xFFE0F2FE),
+                topLeft = Offset(w * 0.36f, h * 0.10f),
+                size = Size(w * 0.28f, h * 0.38f),
+                cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
+            )
+            drawRoundRect(
+                color = Color(0xFFF59E0B),
+                topLeft = Offset(w * 0.36f, h * 0.10f),
+                size = Size(w * 0.28f, h * 0.38f),
+                cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()),
+                style = Stroke(width = 3.dp.toPx())
+            )
+            // Oak desk surface & golden edge trim
+            drawRect(
+                color = if (isSleep) Color(0xFF78350F) else Color(0xFFD97706),
+                topLeft = Offset(0f, floorY),
+                size = Size(w, h - floorY)
+            )
+            drawRect(
+                color = Color(0xFFF59E0B),
+                topLeft = Offset(0f, floorY),
+                size = Size(w, 4.dp.toPx())
+            )
+            // Succulent pot on right
+            drawRoundRect(
+                color = Color(0xFFEA580C),
+                topLeft = Offset(w * 0.72f, floorY - 18.dp.toPx()),
+                size = Size(22.dp.toPx(), 18.dp.toPx()),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFF22C55E),
+                radius = 9.dp.toPx(),
+                center = Offset(w * 0.72f + 11.dp.toPx(), floorY - 22.dp.toPx())
+            )
+            // Matcha mug on left-mid
+            drawRoundRect(
+                color = Color.White,
+                topLeft = Offset(w * 0.29f, floorY - 16.dp.toPx()),
+                size = Size(18.dp.toPx(), 16.dp.toPx()),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFF4ADE80),
+                radius = 4.dp.toPx(),
+                center = Offset(w * 0.29f + 9.dp.toPx(), floorY - 12.dp.toPx())
+            )
+        }
+
+        PetHabitat.STARLIGHT_ROOFTOP -> {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFF1E1B4B), Color(0xFF4338CA)),
+                    startY = 0f,
+                    endY = floorY
+                )
+            )
+            // Crescent moon
+            drawCircle(
+                color = Color(0xFFFEF08A),
+                radius = 16.dp.toPx(),
+                center = Offset(w * 0.82f, h * 0.22f)
+            )
+            drawCircle(
+                color = Color(0xFF262366),
+                radius = 13.5.dp.toPx(),
+                center = Offset(w * 0.845f, h * 0.20f)
+            )
+            // Twinkling stars
+            val pulse = 0.5f + 0.5f * sin(tick * 0.05f)
+            val starAlpha = 0.45f + 0.55f * pulse
+            listOf(
+                Offset(0.16f, 0.18f),
+                Offset(0.32f, 0.12f),
+                Offset(0.54f, 0.20f),
+                Offset(0.68f, 0.32f)
+            ).forEach { norm ->
+                drawCircle(
+                    color = Color(0xFFFDE047).copy(alpha = starAlpha),
+                    radius = (2.5f + 1.2f * pulse).dp.toPx(),
+                    center = Offset(w * norm.x, h * norm.y)
+                )
+            }
+            // Skyline silhouettes
+            drawRect(Color(0xFF312E81), Offset(w * 0.05f, floorY - 36.dp.toPx()), Size(w * 0.12f, 36.dp.toPx()))
+            drawRect(Color(0xFF272463), Offset(w * 0.21f, floorY - 46.dp.toPx()), Size(w * 0.15f, 46.dp.toPx()))
+            drawRect(Color(0xFF312E81), Offset(w * 0.72f, floorY - 40.dp.toPx()), Size(w * 0.16f, 40.dp.toPx()))
+            // Rooftop ledge
+            drawRect(Color(0xFF1E1B4B), Offset(0f, floorY), Size(w, h - floorY))
+            drawRect(Color(0xFF818CF8).copy(alpha = 0.55f), Offset(0f, floorY), Size(w, 3.dp.toPx()))
+        }
+
+        PetHabitat.MOONLIT_POND -> {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFF042F2E), Color(0xFF0F766E), Color(0xFF115E59))
+                )
+            )
+            val pulse = 0.5f + 0.5f * sin(tick * 0.045f)
+            // Moonlit glow
+            drawCircle(
+                color = Color(0xFFCCFBF1).copy(alpha = 0.88f),
+                radius = 15.dp.toPx(),
+                center = Offset(w * 0.22f, h * 0.22f)
+            )
+            // Water ripples
+            drawOval(
+                color = Color(0xFF2DD4BF).copy(alpha = 0.20f + 0.14f * pulse),
+                topLeft = Offset(w * 0.10f, floorY + 2.dp.toPx()),
+                size = Size(w * 0.80f, (h - floorY - 6.dp.toPx()).coerceAtLeast(16.dp.toPx()))
+            )
+            // Lily pads & lotus flower
+            drawOval(
+                color = Color(0xFF10B981),
+                topLeft = Offset(w * 0.26f, floorY + 6.dp.toPx()),
+                size = Size(w * 0.16f, 16.dp.toPx())
+            )
+            drawOval(
+                color = Color(0xFF059669),
+                topLeft = Offset(w * 0.62f, floorY + 5.dp.toPx()),
+                size = Size(w * 0.18f, 18.dp.toPx())
+            )
+            drawCircle(
+                color = Color(0xFFF472B6),
+                radius = 6.dp.toPx(),
+                center = Offset(w * 0.71f, floorY + 9.dp.toPx())
+            )
+            // Glowing fireflies
+            val fireflyAlpha = 0.4f + 0.6f * (1f - pulse)
+            drawCircle(Color(0xFFFDE047).copy(alpha = fireflyAlpha), 3.2.dp.toPx(), Offset(w * 0.38f, h * 0.34f))
+            drawCircle(Color(0xFFA7F3D0).copy(alpha = fireflyAlpha), 3.2.dp.toPx(), Offset(w * 0.66f, h * 0.38f))
+        }
+    }
+}
+
+private fun DrawScope.drawRoomPettingHand(
+    center: Offset,
+    scalePx: Float,
+    tiltDeg: Float,
+    alpha: Float
+) {
+    withTransform({
+        translate(left = center.x, top = center.y)
+        rotate(degrees = tiltDeg, pivot = Offset.Zero)
+    }) {
+        val palmColor = Color(0xFFFFE4C4).copy(alpha = alpha)
+        val outline = Color(0xFF9A3412).copy(alpha = alpha * 0.75f)
+        drawOval(
+            color = palmColor,
+            topLeft = Offset(-scalePx * 0.85f, -scalePx * 0.45f),
+            size = Size(scalePx * 1.7f, scalePx * 0.95f)
+        )
+        drawOval(
+            color = outline,
+            topLeft = Offset(-scalePx * 0.85f, -scalePx * 0.45f),
+            size = Size(scalePx * 1.7f, scalePx * 0.95f),
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+        for (i in -1..1) {
+            drawCircle(
+                color = palmColor,
+                radius = scalePx * 0.24f,
+                center = Offset(i * scalePx * 0.42f, scalePx * 0.40f)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawRoomFrostedCookie(
+    center: Offset,
+    radiusPx: Float,
+    bitesTaken: Int
+) {
+    val biteMask = Path().apply {
+        if (bitesTaken >= 1) {
+            addOval(Rect(center + Offset(-radiusPx * 0.65f, -radiusPx * 0.35f), radiusPx * 0.62f))
+        }
+        if (bitesTaken >= 2) {
+            addOval(Rect(center + Offset(-radiusPx * 0.20f, -radiusPx * 0.70f), radiusPx * 0.68f))
+        }
+    }
+    clipPath(path = biteMask, clipOp = ClipOp.Difference) {
+        drawCircle(color = Color(0xFFF59E0B), radius = radiusPx, center = center)
+        drawCircle(
+            color = Color(0xFF92400E),
+            radius = radiusPx,
+            center = center,
+            style = Stroke(width = 1.6.dp.toPx())
+        )
+        drawCircle(color = Color(0xFFF472B6), radius = radiusPx * 0.74f, center = center)
+        drawCircle(Color(0xFFFEF08A), radius = radiusPx * 0.14f, center = center + Offset(-radiusPx * 0.22f, -radiusPx * 0.18f))
+        drawCircle(Color(0xFF38BDF8), radius = radiusPx * 0.13f, center = center + Offset(radiusPx * 0.28f, -radiusPx * 0.12f))
+        drawCircle(Color(0xFF34D399), radius = radiusPx * 0.13f, center = center + Offset(radiusPx * 0.12f, radiusPx * 0.28f))
+        drawCircle(Color(0xFF78350F), radius = radiusPx * 0.12f, center = center + Offset(-radiusPx * 0.26f, radiusPx * 0.22f))
+    }
+}
+
+private fun DrawScope.drawRoomHeart(
+    center: Offset,
+    sizePx: Float,
+    color: Color,
+    alpha: Float
+) {
+    val s = sizePx / 2f
+    val path = Path().apply {
+        moveTo(center.x, center.y + s * 0.75f)
+        cubicTo(
+            center.x - s * 1.4f, center.y - s * 0.1f,
+            center.x - s * 0.75f, center.y - s * 1.15f,
+            center.x, center.y - s * 0.35f
+        )
+        cubicTo(
+            center.x + s * 0.75f, center.y - s * 1.15f,
+            center.x + s * 1.4f, center.y - s * 0.1f,
+            center.x, center.y + s * 0.75f
+        )
+        close()
+    }
+    drawPath(path = path, color = color.copy(alpha = alpha))
 }

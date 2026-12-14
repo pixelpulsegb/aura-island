@@ -3,4 +3,10 @@
     <string name="accessibility_service_label">Aura Island Overlay</string>
     <string name="accessibility_service_description">Displays the interactive Material 3 Expressive island around your camera cutout, detects fullscreen/game apps for smart auto-hide, and supports quick actions like taking screenshots.</string>
     <string name="notification_listener_label">Aura Island Live Activities</string>
+    <string name="shortcut_pet_room_short">Pet Room</string>
+    <string name="shortcut_pet_room_long">Open Cozy Pet Room</string>
+    <string name="shortcut_cutout_tuner_short">Cutout Tuner</string>
+    <string name="shortcut_cutout_tuner_long">Tune Island Look &amp; Cutout</string>
+    <string name="shortcut_cards_short">Live Cards</string>
+    <string name="shortcut_cards_long">Manage Cards &amp; Rules</string>
 </resources>
