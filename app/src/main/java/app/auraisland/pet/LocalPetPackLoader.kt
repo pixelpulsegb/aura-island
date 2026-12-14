@@ -25,6 +25,8 @@ interface LocalPetPack {
         flipX: Boolean,
         alpha: Float
     ): Boolean = false
+
+    fun smoothHeadTopOffsetUnits(speciesId: String, sleeping: Boolean): Float? = null
 }
 
 internal object LocalPetPackLoader {

@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Pets
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,6 +59,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.auraisland.AuraIslandApp
 import kotlinx.coroutines.delay
@@ -667,7 +668,7 @@ fun PetStudioScreen(
                                                     .fillMaxWidth()
                                                     .height(60.dp)
                                                     .clip(RoundedCornerShape(14.dp))
-                                                    .background(Color.Black),
+                                                    .background(Color(0xFF171326)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 PixelPetSpriteView(
@@ -733,7 +734,7 @@ fun PetStudioScreen(
                                                     .fillMaxWidth()
                                                     .height(60.dp)
                                                     .clip(RoundedCornerShape(14.dp))
-                                                    .background(Color(0xFF10131D)),
+                                                    .background(Color(0xFF171326)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 PixelPetSpriteView(
@@ -820,10 +821,16 @@ fun PetStudioScreen(
             }
 
             pendingShopItem?.let { item ->
-                AlertDialog(
+                Dialog(
                     onDismissRequest = { pendingShopItem = null },
-                    confirmButton = {},
-                    text = {
+                    properties = DialogProperties(usePlatformDefaultWidth = false)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         ShopPreviewConfirmPanel(
                             item = item,
                             petState = petState,
@@ -841,7 +848,7 @@ fun PetStudioScreen(
                             }
                         )
                     }
-                )
+                }
             }
         }
 

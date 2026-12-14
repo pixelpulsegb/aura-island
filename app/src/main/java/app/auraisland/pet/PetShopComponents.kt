@@ -1,5 +1,6 @@
 package app.auraisland.pet
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,7 +88,8 @@ fun HabitatPreviewCanvas(
     accessory: PetAccessory,
     visualStyle: PetVisualStyle,
     tick: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    zoomForPortrait: Boolean = false
 ) {
     val accent = Color(species.accentArgb)
     Canvas(modifier = modifier) {
@@ -97,14 +99,18 @@ fun HabitatPreviewCanvas(
             isSleep = false,
             tick = tick
         )
-        val px = minOf(size.width / 32f, size.height / 30f).coerceIn(1.5f, 3.8.dp.toPx())
+        val px = if (zoomForPortrait) {
+            minOf(size.width / 20f, size.height / 18f).coerceIn(2.2f, 5.2.dp.toPx())
+        } else {
+            minOf(size.width / 32f, size.height / 30f).coerceIn(1.5f, 3.8.dp.toPx())
+        }
         val bob = abs(sin(tick * 0.24f)) * (1.8f * px)
         with(PixelPetSprites) {
             drawPixelPet(
                 species = species,
                 accessory = accessory,
                 centerX = size.width * 0.50f,
-                bottomY = size.height * 0.87f - bob,
+                bottomY = (if (zoomForPortrait) size.height * 0.89f else size.height * 0.87f) - bob,
                 pixelSize = px,
                 walkStep = tick / 2,
                 sleeping = false,
@@ -118,8 +124,7 @@ fun HabitatPreviewCanvas(
 }
 
 /**
- * Try-On Preview & Confirm Buy card. Used inside a Dialog in Pet Studio (`darkSurface = false` or theme)
- * and inline inside the Expanded Island Overlay (`darkSurface = true` to avoid Activity window token crashes).
+ * Single cohesive Try-On Preview & Buy card shared by the Pet Studio Dialog and the Cutout Pop-Out Card.
  */
 @Composable
 fun ShopPreviewConfirmPanel(
@@ -139,27 +144,21 @@ fun ShopPreviewConfirmPanel(
     val canAfford = petState.coins >= item.costCoins
     val remaining = petState.coins - item.costCoins
 
-    val useLightText = darkSurface || MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val titleColor = if (useLightText) Color.White else MaterialTheme.colorScheme.onSurface
-    val subColor = if (useLightText) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val okColor = if (useLightText) Color(0xFF4ADE80) else Color(0xFF166534)
-    val warnColor = if (useLightText) Color(0xFFFCA5A5) else MaterialTheme.colorScheme.error
-    val panelBg = if (darkSurface) Color(0xFF121624).copy(alpha = 0.94f) else MaterialTheme.colorScheme.surface
+    val panelBg = if (darkSurface) Color(0xFF100E18) else Color(0xFF181428)
+    val borderTint = Color(0xFFD0BCFF).copy(alpha = 0.36f)
+    val titleColor = Color.White
+    val subColor = Color.White.copy(alpha = 0.74f)
+    val okColor = Color(0xFF4ADE80)
+    val warnColor = Color(0xFFFCA5A5)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(panelBg)
-            .then(
-                if (darkSurface) {
-                    Modifier.border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                } else {
-                    Modifier
-                }
-            )
-            .padding(if (darkSurface) 12.dp else 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .border(1.4.dp, borderTint, RoundedCornerShape(24.dp))
+            .padding(if (darkSurface) 14.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -168,7 +167,7 @@ fun ShopPreviewConfirmPanel(
         ) {
             Text(
                 text = "Try-On Preview",
-                color = accent,
+                color = Color(0xFFD0BCFF),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -180,13 +179,13 @@ fun ShopPreviewConfirmPanel(
             )
         }
 
-        // Live Interactive Try-On Stage
+        // Live Interactive Try-On Stage (zoomed portrait for Pets & Hats, full wide view for Rooms)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(136.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .border(1.2.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                .border(1.2.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
                 .semantics {
                     contentDescription = "Live preview of ${item.title}"
                 }
@@ -197,23 +196,9 @@ fun ShopPreviewConfirmPanel(
                 accessory = previewAccessory,
                 visualStyle = petState.visualStyle,
                 tick = tick,
+                zoomForPortrait = item !is ShopItemPreview.Room,
                 modifier = Modifier.fillMaxSize()
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.65f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "🪙 ${item.costCoins}",
-                    color = Color(0xFFFACC15),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
         }
 
         // Quick Pixel / Real switch when inspecting a new companion
@@ -233,11 +218,11 @@ fun ShopPreviewConfirmPanel(
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
                                     if (selected) accent.copy(alpha = 0.24f)
-                                    else titleColor.copy(alpha = 0.08f)
+                                    else Color.White.copy(alpha = 0.08f)
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (selected) accent else titleColor.copy(alpha = 0.16f),
+                                    color = if (selected) accent else Color.White.copy(alpha = 0.16f),
                                     shape = RoundedCornerShape(10.dp)
                                 )
                                 .selectable(
@@ -250,7 +235,7 @@ fun ShopPreviewConfirmPanel(
                         ) {
                             Text(
                                 text = style.label,
-                                color = if (selected) titleColor else subColor,
+                                color = if (selected) Color.White else subColor,
                                 fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -279,9 +264,9 @@ fun ShopPreviewConfirmPanel(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = if (canAfford) {
-                    "Price: 🪙 ${item.costCoins} • Remaining: 🪙 $remaining"
+                    "After purchase: 🪙 $remaining"
                 } else {
-                    "Price: 🪙 ${item.costCoins} • Need ${-remaining} more 🪙"
+                    "Need ${-remaining} more 🪙"
                 },
                 color = if (canAfford) okColor else warnColor,
                 fontSize = 11.sp,
@@ -291,11 +276,12 @@ fun ShopPreviewConfirmPanel(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
                 onClick = onCancel,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
@@ -309,19 +295,19 @@ fun ShopPreviewConfirmPanel(
             Button(
                 onClick = onConfirmBuy,
                 enabled = canAfford,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = if (darkSurface) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = accent,
-                        contentColor = Color(0xFF0B0E14),
-                        disabledContainerColor = Color.White.copy(alpha = 0.12f),
-                        disabledContentColor = Color.White.copy(alpha = 0.45f)
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
+                border = BorderStroke(
+                    width = 1.4.dp,
+                    color = if (canAfford) Color(0xFFFACC15).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.16f)
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2D1F4E),
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFF231D36),
+                    disabledContentColor = Color.White.copy(alpha = 0.45f)
+                ),
                 modifier = Modifier
-                    .weight(1.4f)
+                    .weight(1.35f)
                     .heightIn(min = 48.dp)
             ) {
                 if (canAfford) {
@@ -331,23 +317,16 @@ fun ShopPreviewConfirmPanel(
                     ) {
                         Text(
                             text = "Buy",
+                            color = Color.White,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF11141E))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "🪙 ${item.costCoins}",
-                                color = Color(0xFFFACC15),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1
-                            )
-                        }
+                        Text(
+                            text = "🪙 ${item.costCoins}",
+                            color = Color(0xFFFACC15),
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
                     }
                 } else {
                     Text(

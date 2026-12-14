@@ -338,8 +338,12 @@ object PixelPetSprites {
             }
         }
 
-        // Draw dynamic pixel accessory on top of head
-        val headTopY = if (sleeping) originY + 3f * pixelSize else originY
+        // Draw dynamic pixel accessory flush on top of head
+        val headTopY = when {
+            drewSmooth -> originY + smoothHeadTopOffsetUnits(species.id, sleeping) * pixelSize
+            sleeping -> originY + 3f * pixelSize
+            else -> originY
+        }
         drawAccessory(
             accessory = accessory,
             centerX = centerX,
@@ -348,6 +352,14 @@ object PixelPetSprites {
             sleeping = sleeping,
             alpha = alpha
         )
+    }
+
+    private fun smoothHeadTopOffsetUnits(speciesId: String, sleeping: Boolean): Float {
+        LocalPetPackLoader.pack?.smoothHeadTopOffsetUnits(speciesId, sleeping)?.let { return it }
+        return when (speciesId) {
+            PetSpecies.SPROUT_FROG.id -> if (sleeping) 4.4f else 1.8f
+            else -> if (sleeping) 4.0f else 1.4f
+        }
     }
 
     private fun DrawScope.drawAccessory(
