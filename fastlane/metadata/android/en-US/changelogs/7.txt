@@ -1,0 +1,5 @@
+- 4 unlockable Pet Room habitats: Cozy Bedroom, Sunlit Desk, Starlight Rooftop & Moonlit Pond
+- Redesigned 3-shelf Pet Shop (Pets, Hats, Rooms) with live Try-On preview & Buy confirmation
+- Plush Chibi polish for all 14 Real pets, flush hat placement, petting hand & 3-bite cookie treats
+- Rebalanced coin economy across pets, hats, rooms, steps & mini-games
+- Material You monochrome icon & 3 launcher shortcuts (Pet Room, Look, Cards)

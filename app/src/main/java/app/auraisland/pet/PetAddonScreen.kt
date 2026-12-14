@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -831,87 +832,95 @@ fun PetStudioScreen(
                             .padding(horizontal = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        ShopPreviewConfirmPanel(
-                            item = item,
-                            petState = petState,
-                            tick = tick,
-                            darkSurface = false,
-                            onSetVisualStyle = { app.petEngine.setVisualStyle(it) },
-                            onCancel = { pendingShopItem = null },
-                            onConfirmBuy = {
-                                when (item) {
-                                    is ShopItemPreview.Companion -> app.petEngine.selectOrUnlockSpecies(item.species)
-                                    is ShopItemPreview.Hat -> app.petEngine.selectOrUnlockAccessory(item.accessory)
-                                    is ShopItemPreview.Room -> app.petEngine.selectOrUnlockHabitat(item.habitat)
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = 460.dp)
+                                .fillMaxWidth()
+                        ) {
+                            ShopPreviewConfirmPanel(
+                                item = item,
+                                petState = petState,
+                                tick = tick,
+                                darkSurface = false,
+                                onSetVisualStyle = { app.petEngine.setVisualStyle(it) },
+                                onCancel = { pendingShopItem = null },
+                                onConfirmBuy = {
+                                    when (item) {
+                                        is ShopItemPreview.Companion -> app.petEngine.selectOrUnlockSpecies(item.species)
+                                        is ShopItemPreview.Hat -> app.petEngine.selectOrUnlockAccessory(item.accessory)
+                                        is ShopItemPreview.Room -> app.petEngine.selectOrUnlockHabitat(item.habitat)
+                                    }
+                                    pendingShopItem = null
                                 }
-                                pendingShopItem = null
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Offline Secret Code card (ready for future secret unlocks; 0 codes registered yet)
-        item {
-            var secretCodeInput by remember { mutableStateOf("") }
-            var secretFeedback by remember { mutableStateOf<String?>(null) }
-            var secretSuccess by remember { mutableStateOf(false) }
+        // Offline Secret Code card (hidden until codes are registered)
+        if (PetSecretCodeManager.registeredCodes.isNotEmpty()) {
+            item {
+                var secretCodeInput by remember { mutableStateOf("") }
+                var secretFeedback by remember { mutableStateOf<String?>(null) }
+                var secretSuccess by remember { mutableStateOf(false) }
 
-            StudioCard {
-                Text("Secret Code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Have a secret unlock code? Enter it below — verified 100% offline on your device.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = secretCodeInput,
-                        onValueChange = { secretCodeInput = it.take(32) },
-                        label = { Text("Secret code") },
-                        placeholder = { Text("Enter code...") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
+                StudioCard {
+                    Text("Secret Code", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Have a secret unlock code? Enter it below — verified 100% offline on your device.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        onClick = {
-                            when (val res = PetSecretCodeManager.evaluate(secretCodeInput)) {
-                                SecretCodeResult.Empty -> {
-                                    secretSuccess = false
-                                    secretFeedback = "Enter a code first."
-                                }
-                                SecretCodeResult.Invalid -> {
-                                    secretSuccess = false
-                                    secretFeedback = "Code not recognized."
-                                }
-                                is SecretCodeResult.Unlocked -> {
-                                    secretSuccess = true
-                                    secretFeedback = "Unlocked: ${res.entry.label}"
-                                    secretCodeInput = ""
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = secretCodeInput,
+                            onValueChange = { secretCodeInput = it.take(32) },
+                            label = { Text("Secret code") },
+                            placeholder = { Text("Enter code...") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            onClick = {
+                                when (val res = PetSecretCodeManager.evaluate(secretCodeInput)) {
+                                    SecretCodeResult.Empty -> {
+                                        secretSuccess = false
+                                        secretFeedback = "Enter a code first."
+                                    }
+                                    SecretCodeResult.Invalid -> {
+                                        secretSuccess = false
+                                        secretFeedback = "Code not recognized."
+                                    }
+                                    is SecretCodeResult.Unlocked -> {
+                                        secretSuccess = true
+                                        secretFeedback = "Unlocked: ${res.entry.label}"
+                                        secretCodeInput = ""
+                                    }
                                 }
                             }
+                        ) {
+                            Text("Redeem")
                         }
-                    ) {
-                        Text("Redeem")
                     }
-                }
-                secretFeedback?.let { feedback ->
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = feedback,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (secretSuccess) successGreen else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
+                    secretFeedback?.let { feedback ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = feedback,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (secretSuccess) successGreen else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
                 }
             }
         }

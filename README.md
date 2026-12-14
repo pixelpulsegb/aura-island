@@ -20,9 +20,9 @@
 
 ## Screenshots
 
-| Media Carousel & Charging Wave | Home & Live Status | Island Pet Studio | 11 Live Cards | Cutout Tuner |
+| Home & Live Island | Cozy Pet Room | Visual Pet Shop & Try-On | Cards, Rules & Gestures | Look & Cutout Tuner |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Media Carousel and Liquid Charging Wave" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Home Dashboard and Live Island" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Island Pet Studio" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="11 Live Cards and Custom API" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Cutout Tuner and Display Profiles" width="180" /> |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Home Dashboard and Live Island" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Cozy Pet Room with Plush Chibi Pet" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Redesigned 3-Shelf Visual Pet Shop and Try-On Preview" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="Cards, Rules, and Gestures Hub" width="180" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Look and Cutout Tuner" width="180" /> |
 
 ---
 
@@ -50,7 +50,7 @@
   - **Voice Recording**: Google Recorder / Voice Note live elapsed timer & waveform.
 - **Shizuku & Shevery Support**: Optional non-root elevated integration (`moe.shizuku.privileged.api` and `com.hamondev.shevery`) inside the **Guided 3-Step Setup** drawer for one-tap permission setup, suppressing duplicate stock heads-up banners, and hiding status bar notification clutter.
 - **Gestures & Shortcuts**: Configurable single-tap & long-press shortcuts (Screenshot, Flashlight, Sound/Vibrate/Silent cycle, Volume/Brightness quick controls, Media Switcher, Assistant, Open Active App, Launch Selected App, Lock Screen) plus **Auto-hide paused media after** (`10s` / `30s` / `60s` / `5m` / `Never`) inside the unified **Cards** hub (`Integrations | Rules | Gestures`).
-- **Look & Cutout Tuner**: Customize your **Pill Outline Color** (*Charging Only*, *Dynamic Accent*, *Off*, with curated swatches & `1dp`/`1.5dp`/`2dp` thickness), pure-black OLED mode, burn-in protection, **Light Top Bar** cutout calibration guide, fine-tune X/Y offset, cutout width, height, and corner radius with `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, and portrait/landscape/foldable profiles.
+- **Look & Cutout Tuner**: Customize your **Pill Outline Color** (*Charging Only*, *Dynamic Accent*, *Off*, with curated swatches & `1dp`/`1.5dp`/`2dp` thickness), pure-black OLED mode, burn-in protection, **Light Top Bar** cutout calibration guide, fine-tune X/Y offset, cutout width, height, and corner radius with `1dp` `-`/`+` precision buttons, one-tap **Auto-Detect Display Cutout**, portrait/landscape/foldable profiles, **Material You** `<monochrome>` themed launcher icon, and **3 Launcher App Shortcuts** (*Pet Room*, *Look & Cutout*, *Live Cards*).
 
 ## Upgrades Built On Top
 
@@ -59,11 +59,12 @@
 3. **Smart Context Rules**: Automatically hides on screen-off, lock screen (optional), fullscreen videos, landscape mode, or games (`ApplicationInfo.CATEGORY_GAME`), respects Do Not Disturb / Focus mode, and supports **per-app custom accent colors**.
 4. **Extensible Custom Card API & Pinned Quick Notes**: Pin persistent notes directly to the island, or push and partially update live cards from Tasker, MacroDroid, Termux, or ADB.
 5. **Built-in Island Pet Companion (Optional Toggle)**:
-   - **Two Placement Modes & Visual Styles**: **Perched on Pill** or **Inside Pill**, with a **Pixel / Real** toggle switching every companion between 12x10 crisp pixel sprites and smooth illustrated vector art.
+   - **Two Placement Modes & Visual Styles**: **Perched on Pill** or **Inside Pill**, with a **Pixel / Real** toggle switching every companion between 12x10 crisp pixel sprites and **Plush Chibi** smooth-vector art with flush hat placement.
    - **Card Interactions & Hand-off**: Strictly one pet on screen at a time, smoothly leaping from the pill into the topmost expanded card (DJ headphones on Media, golden surfboard on the Charging wave) and returning cleanly on collapse.
-   - **14 Companions & 12 Accessories**: 14 unlockable species (*Mochi Cat*, *Yuzu Shiba*, *Pip Axolotl*, *Kitsune Fox*, *Boba Panda*, *Mallow Bunny*, *Pingu Penguin*, *Matcha Frog*, *Maple Red Panda*, *Biscuit Corgi*, *Nori Otter*, *Ignis Dragon*, *Hoot Owl*, and *Nova Star Slime*) plus 12 hats & accessories (*Cozy Beanie*, *Tiny Crown*, *Cool Shades*, *Aurora Halo*, *Party Hat*, *Bow Tie*, *Chef Hat*, *Cozy Scarf*, *Flower Crown*, *Pirate Patch*, *Wizard Hat*, *Headphones*) rendered natively on Compose Canvas.
+   - **14 Companions, 12 Accessories & 4 Room Habitats**: 14 unlockable species (*Mochi Cat*, *Yuzu Shiba*, *Pip Axolotl*, *Kitsune Fox*, *Boba Panda*, *Mallow Bunny*, *Pingu Penguin*, *Matcha Frog*, *Maple Red Panda*, *Biscuit Corgi*, *Nori Otter*, *Ignis Dragon*, *Hoot Owl*, and *Nova Star Slime*), 12 hats & accessories (*Cozy Beanie*, *Tiny Crown*, *Cool Shades*, *Aurora Halo*, *Party Hat*, *Bow Tie*, *Chef Hat*, *Cozy Scarf*, *Flower Crown*, *Pirate Patch*, *Wizard Hat*, *Headphones*), and **4 Cozy Room Habitats** (*Cozy Bedroom*, *Sunlit Desk*, *Starlight Rooftop*, *Moonlit Pond*) rendered natively on Compose Canvas.
+   - **3-Shelf Visual Pet Shop & Try-On Preview**: Browse **Pets**, **Hats**, and **Rooms** in visual shelves/carousels with live **Try-On Preview** and **Buy** confirmation inside both Pet Studio and the Pop-Out Pet Hub, backed by a rebalanced coin economy across steps, care, and mini-games.
    - **Step Tracking & Streaks**: Reads live steps via hardware `TYPE_STEP_COUNTER` and syncs earlier steps + 7-day streak history via native Android 14+ **Health Connect** (`READ_STEPS`), earning coins, XP, level-ups, and celebratory Island milestone popups.
-   - **Cozy Pet Room & 3 Mini-Games**: Care for your pet in the **Cozy Pet Room** (gentle never-dies *Feed*, *Pet*, *Play/Wake*, *Clean*, *Sleep* loop with bouncing floor toys) and play 3 built-in mini-games (**Island Jump**, **Treat Catch**, **Star Tap**) directly inside the Pop-Out Pet Hub or Pet Studio.
+   - **Cozy Pet Room & 3 Mini-Games**: Care for your pet in the **Cozy Pet Room** (gentle never-dies *Feed* 3-bite frosted cookies, *Pet* animated petting hand & hearts, *Play/Wake*, *Clean*, *Sleep* loop with bouncing floor toys) and play 3 built-in mini-games (**Island Jump**, **Treat Catch**, **Star Tap**) directly inside the Pop-Out Pet Hub or Pet Studio.
 
 ---
 
