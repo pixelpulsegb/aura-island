@@ -4,7 +4,7 @@
 
 # Aura Island
 
-**Material 3 Expressive Dynamic Island for Android 12+, with 11 live card integrations, multi-activity split pill, inline quick-reply, and 14 pixel & smooth-vector pet companions.**
+**Material 3 Expressive Dynamic Island for Android 12+ — 11 live card integrations, multi-activity split pill, inline quick-reply, foldable & Material You support, plus 14 Pixel & Plush Chibi pet companions with unlockable Cozy Rooms, a 3-shelf visual Shop, and 3 mini-games.**
 
 [![Android 12+](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/12)
 [![Kotlin & Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
