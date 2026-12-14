@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -278,9 +279,9 @@ fun ShopPreviewConfirmPanel(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = if (canAfford) {
-                    "Remaining after purchase: 🪙 $remaining"
+                    "Price: 🪙 ${item.costCoins} • Remaining: 🪙 $remaining"
                 } else {
-                    "Need ${-remaining} more 🪙 (walk steps, clean room, or play mini-games)"
+                    "Price: 🪙 ${item.costCoins} • Need ${-remaining} more 🪙"
                 },
                 color = if (canAfford) okColor else warnColor,
                 fontSize = 11.sp,
@@ -294,6 +295,7 @@ fun ShopPreviewConfirmPanel(
         ) {
             OutlinedButton(
                 onClick = onCancel,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
@@ -307,6 +309,7 @@ fun ShopPreviewConfirmPanel(
             Button(
                 onClick = onConfirmBuy,
                 enabled = canAfford,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 colors = if (darkSurface) {
                     ButtonDefaults.buttonColors(
                         containerColor = accent,
@@ -322,10 +325,9 @@ fun ShopPreviewConfirmPanel(
                     .heightIn(min = 48.dp)
             ) {
                 Text(
-                    text = if (canAfford) "Confirm Buy • 🪙 ${item.costCoins}" else "Need ${-remaining} 🪙",
+                    text = if (canAfford) "Confirm Buy" else "Not Enough 🪙",
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
             }
         }
