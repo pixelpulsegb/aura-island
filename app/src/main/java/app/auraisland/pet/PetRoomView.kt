@@ -1008,7 +1008,7 @@ private fun RoomCareActionButton(
     }
 }
 
-private fun DrawScope.drawRoomHabitatBackdrop(
+internal fun DrawScope.drawRoomHabitatBackdrop(
     habitat: PetHabitat,
     accent: Color,
     isSleep: Boolean,

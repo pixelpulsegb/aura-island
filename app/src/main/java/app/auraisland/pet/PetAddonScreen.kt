@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.auraisland.AuraIslandApp
@@ -552,155 +554,294 @@ fun PetStudioScreen(
             }
         }
 
-        // Species & Wardrobe Card (crisp 2x2 Companion Grid)
+        // Organized 3-Shelf Visual Pet Shop (Pets | Hats | Rooms) with Try-On Preview & Confirm Buy
         item {
+            var selectedShelf by remember { mutableStateOf(PetShopShelf.PETS) }
+            var pendingShopItem by remember { mutableStateOf<ShopItemPreview?>(null) }
+
+            val sortedSpecies = remember(PetSpecies.entries) {
+                PetSpecies.entries.sortedWith(compareBy({ it.unlockCostCoins > 0 }, { it.unlockCostCoins }))
+            }
+            val sortedHats = remember {
+                PetAccessory.entries.sortedWith(compareBy({ it.costCoins > 0 }, { it.costCoins }))
+            }
+            val sortedRooms = remember {
+                PetHabitat.entries.sortedWith(compareBy({ it.costCoins > 0 }, { it.costCoins }))
+            }
+
+            val ownedSummary = when (selectedShelf) {
+                PetShopShelf.PETS -> "${petState.unlockedSpecies.size} / ${sortedSpecies.size} unlocked"
+                PetShopShelf.HATS -> "${petState.unlockedAccessories.size - 1} / ${sortedHats.size - 1} owned"
+                PetShopShelf.ROOMS -> "${petState.unlockedHabitats.size} / ${sortedRooms.size} unlocked"
+            }
+
             StudioCard {
-                Text("Pixel Companions (🪙 ${petState.coins})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = "Pet Shop",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "$ownedSummary • Tap locked items to preview",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFFFACC15).copy(alpha = 0.16f))
+                            .border(1.dp, Color(0xFFFACC15).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = "🪙 ${petState.coins}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFFACC15) else Color(0xFF92400E)
+                        )
+                    }
+                }
+
                 Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PetSpecies.entries.chunked(2).forEach { rowSpecies ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            rowSpecies.forEach { species ->
-                                val unlocked = species in petState.unlockedSpecies
-                                val active = petState.activeSpecies == species
-                                val spAccent = Color(species.accentArgb)
-                                val spAccentText = accessiblePetTextColor(species)
-                                val companionStateDesc = when {
-                                    active -> "Active companion"
-                                    unlocked -> "Unlocked"
-                                    else -> "Locked, costs ${species.unlockCostCoins} coins"
-                                }
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(
-                                            if (active) spAccent.copy(alpha = 0.16f)
-                                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-                                        )
-                                        .border(
-                                            width = if (active) 1.5.dp else 1.dp,
-                                            color = if (active) spAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                            shape = RoundedCornerShape(18.dp)
-                                        )
-                                        .semantics(mergeDescendants = true) {
-                                            role = Role.Button
-                                            stateDescription = companionStateDesc
-                                        }
-                                        .clickable(
-                                            onClickLabel = when {
+                ShopShelfTabStrip(
+                    selectedShelf = selectedShelf,
+                    accent = accent,
+                    darkSurface = false,
+                    onSelectShelf = { selectedShelf = it }
+                )
+                Spacer(Modifier.height(12.dp))
+
+                when (selectedShelf) {
+                    PetShopShelf.PETS -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            sortedSpecies.chunked(2).forEach { rowSpecies ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    rowSpecies.forEach { species ->
+                                        val unlocked = species in petState.unlockedSpecies
+                                        val active = petState.activeSpecies == species
+                                        val spAccent = Color(species.accentArgb)
+                                        val spAccentText = accessiblePetTextColor(species)
+                                        StudioShopTile(
+                                            title = species.defaultName,
+                                            subtitle = species.speciesLabel,
+                                            badgeText = when {
+                                                active -> "Active ✓"
+                                                unlocked -> "Owned"
+                                                else -> "🔒 🪙 ${species.unlockCostCoins}"
+                                            },
+                                            active = active,
+                                            unlocked = unlocked,
+                                            accent = spAccent,
+                                            activeTextColor = spAccentText,
+                                            stateDesc = when {
+                                                active -> "Active companion"
+                                                unlocked -> "Owned"
+                                                else -> "Locked, preview or buy for ${species.unlockCostCoins} coins"
+                                            },
+                                            clickLabel = when {
                                                 active -> "Already active"
                                                 unlocked -> "Select ${species.defaultName}"
-                                                else -> "Unlock ${species.defaultName} for ${species.unlockCostCoins} coins"
+                                                else -> "Preview ${species.defaultName}"
+                                            },
+                                            onClick = {
+                                                if (unlocked) {
+                                                    app.petEngine.selectOrUnlockSpecies(species)
+                                                } else {
+                                                    pendingShopItem = ShopItemPreview.Companion(species)
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(60.dp)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(Color.Black),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                PixelPetSpriteView(
+                                                    species = species,
+                                                    accessory = if (active) petState.equippedAccessory else PetAccessory.NONE,
+                                                    walkStep = tick,
+                                                    blinking = tick % 20 == 0,
+                                                    visualStyle = petState.visualStyle,
+                                                    modifier = Modifier.size(44.dp)
+                                                )
                                             }
-                                        ) { app.petEngine.selectOrUnlockSpecies(species) }
-                                        .padding(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(54.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(Color.Black),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        PixelPetSpriteView(
-                                            species = species,
-                                            accessory = if (active) petState.equippedAccessory else PetAccessory.NONE,
-                                            walkStep = tick,
-                                            blinking = tick % 20 == 0,
-                                            visualStyle = petState.visualStyle,
-                                            modifier = Modifier.size(40.dp)
-                                        )
+                                        }
                                     }
-                                    Text(
-                                        text = species.defaultName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = species.speciesLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = when {
-                                            active -> "Active ✓"
-                                            unlocked -> "Select"
-                                            else -> "🪙 ${species.unlockCostCoins}"
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (active) spAccentText else MaterialTheme.colorScheme.primary
-                                    )
+                                    if (rowSpecies.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
+                    PetShopShelf.HATS -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            sortedHats.chunked(2).forEach { rowHats ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    rowHats.forEach { acc ->
+                                        val unlocked = acc in petState.unlockedAccessories
+                                        val equipped = petState.equippedAccessory == acc
+                                        StudioShopTile(
+                                            title = acc.displayName,
+                                            subtitle = if (acc == PetAccessory.NONE) "Clean look" else "${acc.emoji} Accessory",
+                                            badgeText = when {
+                                                equipped -> "Equipped ✓"
+                                                unlocked -> "Wear"
+                                                else -> "🔒 🪙 ${acc.costCoins}"
+                                            },
+                                            active = equipped,
+                                            unlocked = unlocked,
+                                            accent = accent,
+                                            activeTextColor = accentText,
+                                            stateDesc = when {
+                                                equipped -> "Equipped"
+                                                unlocked -> "Owned"
+                                                else -> "Locked, preview or buy for ${acc.costCoins} coins"
+                                            },
+                                            clickLabel = when {
+                                                equipped -> "Unequip ${acc.displayName}"
+                                                unlocked -> "Equip ${acc.displayName}"
+                                                else -> "Preview ${acc.displayName}"
+                                            },
+                                            onClick = {
+                                                if (unlocked) {
+                                                    app.petEngine.selectOrUnlockAccessory(acc)
+                                                } else {
+                                                    pendingShopItem = ShopItemPreview.Hat(acc)
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(60.dp)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(Color(0xFF10131D)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                PixelPetSpriteView(
+                                                    species = petState.activeSpecies,
+                                                    accessory = acc,
+                                                    walkStep = tick,
+                                                    blinking = tick % 22 == 0,
+                                                    visualStyle = petState.visualStyle,
+                                                    modifier = Modifier.size(44.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (rowHats.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
+                    PetShopShelf.ROOMS -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            sortedRooms.chunked(2).forEach { rowRooms ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    rowRooms.forEach { hab ->
+                                        val unlocked = hab in petState.unlockedHabitats
+                                        val active = petState.activeHabitat == hab
+                                        StudioShopTile(
+                                            title = "${hab.emoji} ${hab.displayName}",
+                                            subtitle = hab.tagline,
+                                            badgeText = when {
+                                                active -> "Active ✓"
+                                                unlocked -> "Use Room"
+                                                else -> "🔒 🪙 ${hab.costCoins}"
+                                            },
+                                            active = active,
+                                            unlocked = unlocked,
+                                            accent = accent,
+                                            activeTextColor = accentText,
+                                            stateDesc = when {
+                                                active -> "Active room theme"
+                                                unlocked -> "Owned"
+                                                else -> "Locked, preview or buy for ${hab.costCoins} coins"
+                                            },
+                                            clickLabel = when {
+                                                active -> "Already active"
+                                                unlocked -> "Select ${hab.displayName}"
+                                                else -> "Preview ${hab.displayName}"
+                                            },
+                                            onClick = {
+                                                if (unlocked) {
+                                                    app.petEngine.selectOrUnlockHabitat(hab)
+                                                } else {
+                                                    pendingShopItem = ShopItemPreview.Room(hab)
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(78.dp)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                            ) {
+                                                HabitatPreviewCanvas(
+                                                    habitat = hab,
+                                                    species = petState.activeSpecies,
+                                                    accessory = petState.equippedAccessory,
+                                                    visualStyle = petState.visualStyle,
+                                                    tick = tick,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (rowRooms.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = "Hats & Accessories (${PetAccessory.entries.size - 1})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PetAccessory.entries.forEach { acc ->
-                        val unlocked = acc in petState.unlockedAccessories
-                        val equipped = petState.equippedAccessory == acc
-                        val suffix = when {
-                            equipped -> " ✓"
-                            unlocked -> ""
-                            else -> " (🪙${acc.costCoins})"
-                        }
-                        FilterChip(
-                            selected = equipped,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            onClick = { app.petEngine.selectOrUnlockAccessory(acc) },
-                            label = { Text("${acc.emoji} ${acc.displayName}$suffix") }
+            pendingShopItem?.let { item ->
+                AlertDialog(
+                    onDismissRequest = { pendingShopItem = null },
+                    confirmButton = {},
+                    text = {
+                        ShopPreviewConfirmPanel(
+                            item = item,
+                            petState = petState,
+                            tick = tick,
+                            darkSurface = false,
+                            onSetVisualStyle = { app.petEngine.setVisualStyle(it) },
+                            onCancel = { pendingShopItem = null },
+                            onConfirmBuy = {
+                                when (item) {
+                                    is ShopItemPreview.Companion -> app.petEngine.selectOrUnlockSpecies(item.species)
+                                    is ShopItemPreview.Hat -> app.petEngine.selectOrUnlockAccessory(item.accessory)
+                                    is ShopItemPreview.Room -> app.petEngine.selectOrUnlockHabitat(item.habitat)
+                                }
+                                pendingShopItem = null
+                            }
                         )
                     }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = "Room Themes (${PetHabitat.entries.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    PetHabitat.entries.forEach { hab ->
-                        val unlocked = hab in petState.unlockedHabitats
-                        val active = petState.activeHabitat == hab
-                        val suffix = when {
-                            active -> " ✓"
-                            unlocked -> ""
-                            else -> " (🪙${hab.costCoins})"
-                        }
-                        FilterChip(
-                            selected = active,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            onClick = { app.petEngine.selectOrUnlockHabitat(hab) },
-                            label = { Text("${hab.emoji} ${hab.displayName}$suffix") }
-                        )
-                    }
-                }
             }
         }
 
@@ -780,6 +921,87 @@ private fun petAccessibleSuccessColor(): Color {
 private fun accessiblePetTextColor(species: PetSpecies): Color {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return if (isDark) Color(species.accentArgb) else Color(species.lightAccentArgb)
+}
+
+@Composable
+private fun StudioShopTile(
+    title: String,
+    subtitle: String,
+    badgeText: String,
+    active: Boolean,
+    unlocked: Boolean,
+    accent: Color,
+    activeTextColor: Color,
+    stateDesc: String,
+    clickLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    previewStage: @Composable () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                when {
+                    active -> accent.copy(alpha = 0.16f)
+                    unlocked -> MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                    else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.48f)
+                }
+            )
+            .border(
+                width = if (active) 1.5.dp else 1.dp,
+                color = if (active) accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(18.dp)
+            )
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                stateDescription = stateDesc
+            }
+            .clickable(onClickLabel = clickLabel, onClick = onClick)
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        previewStage()
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    when {
+                        active -> accent.copy(alpha = 0.18f)
+                        unlocked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        else -> Color(0xFFFACC15).copy(alpha = 0.16f)
+                    }
+                )
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = badgeText,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = when {
+                    active -> activeTextColor
+                    unlocked -> MaterialTheme.colorScheme.primary
+                    else -> if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFFACC15) else Color(0xFF92400E)
+                },
+                maxLines = 1
+            )
+        }
+    }
 }
 
 @Composable
