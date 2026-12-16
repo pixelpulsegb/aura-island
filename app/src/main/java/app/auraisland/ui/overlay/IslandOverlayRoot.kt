@@ -405,6 +405,7 @@ fun IslandOverlayRoot(
         )
 
         var scrimDragY by remember { mutableFloatStateOf(0f) }
+        var scrimTriggered by remember { mutableStateOf(false) }
         val rootModifier = when {
             layerMode == OverlayLayerMode.CARDS_ONLY -> {
                 Modifier
@@ -415,20 +416,35 @@ fun IslandOverlayRoot(
                             Modifier
                                 .pointerInput(isExpanded) {
                                     detectVerticalDragGestures(
-                                        onDragCancel = { scrimDragY = 0f },
-                                        onDragEnd = {
-                                            if (scrimDragY > 48f) {
-                                                actionBus.emit(IslandAction.PerformHaptic)
-                                                stateEngine.collapse()
-                                                actionBus.emit(IslandAction.OpenNotificationShade)
-                                            } else if (scrimDragY < -48f) {
-                                                actionBus.emit(IslandAction.PerformHaptic)
+                                        onDragStart = {
+                                            scrimDragY = 0f
+                                            scrimTriggered = false
+                                        },
+                                        onDragCancel = {
+                                            if (isExpanded && !scrimTriggered) {
                                                 stateEngine.collapse()
                                             }
                                             scrimDragY = 0f
+                                            scrimTriggered = false
+                                        },
+                                        onDragEnd = {
+                                            scrimDragY = 0f
+                                            scrimTriggered = false
                                         },
                                         onVerticalDrag = { _, dragAmount ->
                                             scrimDragY += dragAmount
+                                            if (!scrimTriggered) {
+                                                if (scrimDragY > 36f) {
+                                                    scrimTriggered = true
+                                                    actionBus.emit(IslandAction.PerformHaptic)
+                                                    stateEngine.collapse()
+                                                    actionBus.emit(IslandAction.OpenNotificationShade)
+                                                } else if (scrimDragY < -36f) {
+                                                    scrimTriggered = true
+                                                    actionBus.emit(IslandAction.PerformHaptic)
+                                                    stateEngine.collapse()
+                                                }
+                                            }
                                         }
                                     )
                                 }
@@ -534,20 +550,45 @@ fun IslandOverlayRoot(
                             }
                             .pointerInput(isExpanded, isPreviewMode) {
                                 if (!isPreviewMode) {
+                                    var pillDragTriggered = false
                                     detectVerticalDragGestures(
-                                        onDragEnd = {
-                                            if (pillSwipeDownAccum > 36f) {
-                                                if (isExpanded) {
-                                                    stateEngine.collapse()
-                                                }
-                                                actionBus.emit(IslandAction.OpenNotificationShade)
-                                            } else if (pillSwipeDownAccum < -36f && isExpanded) {
+                                        onDragStart = {
+                                            pillSwipeDownAccum = 0f
+                                            pillDragTriggered = false
+                                        },
+                                        onDragCancel = {
+                                            if (isExpanded && !pillDragTriggered) {
                                                 stateEngine.collapse()
                                             }
                                             pillSwipeDownAccum = 0f
+                                            pillDragTriggered = false
+                                        },
+                                        onDragEnd = {
+                                            if (!pillDragTriggered) {
+                                                if (pillSwipeDownAccum > 36f) {
+                                                    if (isExpanded) {
+                                                        stateEngine.collapse()
+                                                    }
+                                                    actionBus.emit(IslandAction.OpenNotificationShade)
+                                                } else if (pillSwipeDownAccum < -36f && isExpanded) {
+                                                    stateEngine.collapse()
+                                                }
+                                            }
+                                            pillSwipeDownAccum = 0f
+                                            pillDragTriggered = false
                                         },
                                         onVerticalDrag = { _, dragAmount ->
                                             pillSwipeDownAccum += dragAmount
+                                            if (isExpanded && !pillDragTriggered) {
+                                                if (pillSwipeDownAccum > 28f) {
+                                                    pillDragTriggered = true
+                                                    stateEngine.collapse()
+                                                    actionBus.emit(IslandAction.OpenNotificationShade)
+                                                } else if (pillSwipeDownAccum < -28f) {
+                                                    pillDragTriggered = true
+                                                    stateEngine.collapse()
+                                                }
+                                            }
                                         }
                                     )
                                 }

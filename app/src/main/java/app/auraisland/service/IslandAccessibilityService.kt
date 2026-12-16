@@ -20,12 +20,14 @@ import android.os.SystemClock
 import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.FrameLayout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
@@ -64,9 +66,9 @@ class IslandAccessibilityService : AccessibilityService() {
 
     private var windowManager: WindowManager? = null
     private var displayManager: DisplayManager? = null
-    private var pillOverlayView: ComposeView? = null
+    private var pillOverlayView: View? = null
     private var pillOverlayParams: WindowManager.LayoutParams? = null
-    private var cardOverlayView: ComposeView? = null
+    private var cardOverlayView: View? = null
     private var cardOverlayParams: WindowManager.LayoutParams? = null
     private var lifecycleOwner: OverlayLifecycleOwner? = null
     private var isCardWindowFocusable: Boolean = false
@@ -273,7 +275,7 @@ class IslandAccessibilityService : AccessibilityService() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            baseFlags,
+            baseFlags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -284,7 +286,6 @@ class IslandAccessibilityService : AccessibilityService() {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         val cardView = ComposeView(this).apply {
-            visibility = View.GONE
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setViewTreeLifecycleOwner(owner)
             setViewTreeViewModelStoreOwner(owner)
@@ -306,9 +307,16 @@ class IslandAccessibilityService : AccessibilityService() {
                 )
             }
         }
+        val cardContainer = wrapWithAutoCollapseContainer(
+            child = cardView,
+            app = app,
+            treatAllTouchesAsTopEdge = false
+        ).apply {
+            visibility = View.GONE
+        }
         cardOverlayParams = cardParams
-        cardOverlayView = cardView
-        runCatching { wm.addView(cardView, cardParams) }
+        cardOverlayView = cardContainer
+        runCatching { wm.addView(cardContainer, cardParams) }
 
         // Window 2 (added SECOND -> higher Z-order): Permanent WRAP_CONTENT pill window on top of scrim.
         // NEVER resizes on expand/collapse so the pill can NEVER jump or flicker!
@@ -339,9 +347,64 @@ class IslandAccessibilityService : AccessibilityService() {
                 )
             }
         }
+        val pillContainer = wrapWithAutoCollapseContainer(
+            child = pillView,
+            app = app,
+            treatAllTouchesAsTopEdge = true
+        )
         pillOverlayParams = pillParams
-        pillOverlayView = pillView
-        runCatching { wm.addView(pillView, pillParams) }
+        pillOverlayView = pillContainer
+        runCatching { wm.addView(pillContainer, pillParams) }
+    }
+
+    private fun wrapWithAutoCollapseContainer(
+        child: ComposeView,
+        app: AuraIslandApp,
+        treatAllTouchesAsTopEdge: Boolean
+    ): FrameLayout {
+        val density = resources.displayMetrics.density.coerceAtLeast(1f)
+        val topEdgeZonePx = density * 56f
+        return object : FrameLayout(this) {
+            private var downY = 0f
+            private var downInTopEdge = false
+
+            override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downY = ev.rawY
+                        downInTopEdge = treatAllTouchesAsTopEdge || ev.rawY <= topEdgeZonePx
+                    }
+                    MotionEvent.ACTION_MOVE,
+                    MotionEvent.ACTION_CANCEL,
+                    MotionEvent.ACTION_OUTSIDE -> {
+                        val ui = app.stateEngine.uiState.value
+                        val isExpanded = ui.visualState == IslandVisualState.EXPANDED
+                        val elapsed = SystemClock.elapsedRealtime() - lastExpandedAtElapsedMs
+                        if (shouldAutoCollapseOnOverlayTouch(
+                                actionMasked = ev.actionMasked,
+                                downInTopEdge = downInTopEdge,
+                                deltaY = ev.rawY - downY,
+                                isExpanded = isExpanded,
+                                isQuickReplyFocused = ui.isQuickReplyFocused,
+                                elapsedSinceExpandMs = elapsed
+                            )
+                        ) {
+                            downInTopEdge = false
+                            app.stateEngine.collapse()
+                        }
+                    }
+                }
+                return super.dispatchTouchEvent(ev)
+            }
+        }.apply {
+            addView(
+                child,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
     }
 
     private fun detachOverlay() {
@@ -732,6 +795,23 @@ class IslandAccessibilityService : AccessibilityService() {
             }
             if (isQuickReplyFocused) return false
             return true
+        }
+
+        internal fun shouldAutoCollapseOnOverlayTouch(
+            actionMasked: Int,
+            downInTopEdge: Boolean,
+            deltaY: Float,
+            isExpanded: Boolean,
+            isQuickReplyFocused: Boolean,
+            elapsedSinceExpandMs: Long
+        ): Boolean {
+            if (!isExpanded || isQuickReplyFocused || elapsedSinceExpandMs < 150L) return false
+            return when (actionMasked) {
+                MotionEvent.ACTION_CANCEL,
+                MotionEvent.ACTION_OUTSIDE -> true
+                MotionEvent.ACTION_MOVE -> downInTopEdge && deltaY > 16f
+                else -> false
+            }
         }
     }
 

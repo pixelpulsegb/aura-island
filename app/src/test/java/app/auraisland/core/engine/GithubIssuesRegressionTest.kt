@@ -1,6 +1,7 @@
 package app.auraisland.core.engine
 
 import android.media.session.PlaybackState
+import android.view.MotionEvent
 import app.auraisland.core.model.BurnInProtectionLevel
 import app.auraisland.core.model.IslandActivity
 import app.auraisland.core.model.IslandSettings
@@ -179,6 +180,70 @@ class GithubIssuesRegressionTest {
                 isExpanded = true,
                 isQuickReplyFocused = true,
                 elapsedSinceExpandMs = 500L
+            )
+        )
+    }
+
+    @Test
+    fun autoCollapseTriggersOnSystemPilferCancelAndTopEdgeSlowDrag() {
+        assertTrue(
+            IslandAccessibilityService.shouldAutoCollapseOnOverlayTouch(
+                actionMasked = MotionEvent.ACTION_CANCEL,
+                downInTopEdge = false,
+                deltaY = 0f,
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 300L
+            )
+        )
+        assertTrue(
+            IslandAccessibilityService.shouldAutoCollapseOnOverlayTouch(
+                actionMasked = MotionEvent.ACTION_OUTSIDE,
+                downInTopEdge = false,
+                deltaY = 0f,
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 300L
+            )
+        )
+        assertTrue(
+            IslandAccessibilityService.shouldAutoCollapseOnOverlayTouch(
+                actionMasked = MotionEvent.ACTION_MOVE,
+                downInTopEdge = true,
+                deltaY = 20f,
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 300L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnOverlayTouch(
+                actionMasked = MotionEvent.ACTION_MOVE,
+                downInTopEdge = false,
+                deltaY = 20f,
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 300L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnOverlayTouch(
+                actionMasked = MotionEvent.ACTION_CANCEL,
+                downInTopEdge = true,
+                deltaY = 0f,
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 50L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnOverlayTouch(
+                actionMasked = MotionEvent.ACTION_CANCEL,
+                downInTopEdge = true,
+                deltaY = 0f,
+                isExpanded = true,
+                isQuickReplyFocused = true,
+                elapsedSinceExpandMs = 300L
             )
         )
     }
