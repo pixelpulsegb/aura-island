@@ -310,6 +310,7 @@ class IslandAccessibilityService : AccessibilityService() {
         val cardContainer = wrapWithAutoCollapseContainer(
             child = cardView,
             app = app,
+            owner = owner,
             treatAllTouchesAsTopEdge = false
         ).apply {
             visibility = View.GONE
@@ -350,6 +351,7 @@ class IslandAccessibilityService : AccessibilityService() {
         val pillContainer = wrapWithAutoCollapseContainer(
             child = pillView,
             app = app,
+            owner = owner,
             treatAllTouchesAsTopEdge = true
         )
         pillOverlayParams = pillParams
@@ -360,6 +362,7 @@ class IslandAccessibilityService : AccessibilityService() {
     private fun wrapWithAutoCollapseContainer(
         child: ComposeView,
         app: AuraIslandApp,
+        owner: OverlayLifecycleOwner,
         treatAllTouchesAsTopEdge: Boolean
     ): FrameLayout {
         val density = resources.displayMetrics.density.coerceAtLeast(1f)
@@ -397,6 +400,9 @@ class IslandAccessibilityService : AccessibilityService() {
                 return super.dispatchTouchEvent(ev)
             }
         }.apply {
+            setViewTreeLifecycleOwner(owner)
+            setViewTreeViewModelStoreOwner(owner)
+            setViewTreeSavedStateRegistryOwner(owner)
             addView(
                 child,
                 FrameLayout.LayoutParams(

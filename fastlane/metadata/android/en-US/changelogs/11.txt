@@ -1,0 +1,2 @@
+- Hotfix crash on startup (ViewTreeLifecycleOwner on overlay container) introduced in v1.2.3
+- Includes all v1.2.3 fixes: immediate auto-collapse on slow top-edge shade pull-down, perched card pet alignment, and prominent notification Open button
