@@ -48,6 +48,8 @@ class SettingsRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PURE_BLACK = booleanPreferencesKey("pure_black_dark_theme")
         val BURN_IN_LEVEL = stringPreferencesKey("burn_in_level")
+        val BURN_IN_DIMMED_OPACITY_PCT = intPreferencesKey("burn_in_dimmed_opacity_pct")
+        val BURN_IN_DIM_UNTIL_TAP = booleanPreferencesKey("burn_in_dim_until_tap")
         val PAUSED_MEDIA_DISMISS_SEC = intPreferencesKey("paused_media_dismiss_sec")
         val MULTI_ACTIVITY = booleanPreferencesKey("multi_activity_split")
         val SHIZUKU_SUPPRESS_HEADS_UP = booleanPreferencesKey("shizuku_suppress_heads_up")
@@ -108,6 +110,8 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.PURE_BLACK] = next.pureBlackDarkTheme
             prefs[Keys.BURN_IN_LEVEL] = next.burnInProtection.name
+            prefs[Keys.BURN_IN_DIMMED_OPACITY_PCT] = next.burnInDimmedOpacityPercent.coerceIn(10, 90)
+            prefs[Keys.BURN_IN_DIM_UNTIL_TAP] = next.burnInDimUntilTap
             prefs[Keys.PAUSED_MEDIA_DISMISS_SEC] = next.pausedMediaDismissSec
             prefs[Keys.MULTI_ACTIVITY] = next.enableMultiActivitySplit
             prefs[Keys.SHIZUKU_SUPPRESS_HEADS_UP] = next.shizukuSuppressHeadsUp
@@ -179,6 +183,11 @@ class SettingsRepository(private val context: Context) {
             }
         }
 
+        val parsedBurnIn = prefs[Keys.BURN_IN_LEVEL]
+            ?.let { runCatching { BurnInProtectionLevel.valueOf(it) }.getOrNull() }
+            ?: default.burnInProtection
+        val defaultOpacityForPreset = (parsedBurnIn.dimmedAlpha * 100f).toInt().coerceIn(10, 90)
+
         return IslandSettings(
             islandEnabled = prefs[Keys.ISLAND_ENABLED] ?: default.islandEnabled,
             offsetXDp = offsetX,
@@ -199,9 +208,9 @@ class SettingsRepository(private val context: Context) {
                 ?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() }
                 ?: default.themeMode,
             pureBlackDarkTheme = prefs[Keys.PURE_BLACK] ?: default.pureBlackDarkTheme,
-            burnInProtection = prefs[Keys.BURN_IN_LEVEL]
-                ?.let { runCatching { BurnInProtectionLevel.valueOf(it) }.getOrNull() }
-                ?: default.burnInProtection,
+            burnInProtection = parsedBurnIn,
+            burnInDimmedOpacityPercent = (prefs[Keys.BURN_IN_DIMMED_OPACITY_PCT] ?: defaultOpacityForPreset).coerceIn(10, 90),
+            burnInDimUntilTap = prefs[Keys.BURN_IN_DIM_UNTIL_TAP] ?: default.burnInDimUntilTap,
             pausedMediaDismissSec = prefs[Keys.PAUSED_MEDIA_DISMISS_SEC] ?: default.pausedMediaDismissSec,
             enableMultiActivitySplit = prefs[Keys.MULTI_ACTIVITY] ?: default.enableMultiActivitySplit,
             shizukuSuppressHeadsUp = prefs[Keys.SHIZUKU_SUPPRESS_HEADS_UP] ?: default.shizukuSuppressHeadsUp,

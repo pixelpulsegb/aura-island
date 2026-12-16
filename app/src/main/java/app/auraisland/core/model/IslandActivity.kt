@@ -31,6 +31,12 @@ data class NotificationActionItem(
     val isReply: Boolean = false
 )
 
+data class MediaCustomActionItem(
+    val action: String,
+    val label: String,
+    val iconBitmap: Bitmap? = null
+)
+
 enum class ProgressCategory {
     DOWNLOAD, UPLOAD, INSTALL, COPY, GENERIC
 }
@@ -78,6 +84,7 @@ sealed interface IslandActivity {
         val playbackSpeed: Float = 1f,
         val positionUpdateElapsedMs: Long = 0L,
         val albumArt: Bitmap? = null,
+        val customActions: List<MediaCustomActionItem> = emptyList(),
         override val accentColorArgb: Long? = null,
         override val timestampMillis: Long = System.currentTimeMillis()
     ) : IslandActivity {

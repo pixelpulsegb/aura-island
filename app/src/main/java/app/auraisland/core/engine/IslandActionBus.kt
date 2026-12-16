@@ -11,6 +11,7 @@ sealed interface IslandAction {
     data class MediaNext(val packageName: String = "") : IslandAction
     data class MediaPrevious(val packageName: String = "") : IslandAction
     data class MediaSeekTo(val positionMillis: Long, val packageName: String = "") : IslandAction
+    data class MediaCustomAction(val action: String, val packageName: String = "") : IslandAction
     data class MediaOpenApp(val packageName: String) : IslandAction
 
     // Notification actions & inline quick-reply

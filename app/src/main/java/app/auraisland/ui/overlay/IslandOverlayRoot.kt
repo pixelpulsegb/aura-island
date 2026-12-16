@@ -284,26 +284,37 @@ fun IslandOverlayRoot(
         }
         val isChargeComplete = charging.isFullOrDone || charging.batteryPercent >= 100
 
-        // Adaptive OLED Burn-In Protection: gradually dims persistent collapsed pill content
-        // while static, and snaps cleanly back to full brightness on any interaction or update.
+        // Adaptive OLED Burn-In Protection: dims persistent collapsed pill content based on semantic
+        // content identity rather than playback/progress ticks so active songs stay smoothly dimmed.
         val burnIn = settings.burnInProtection
+        val semanticBurnInKey = if (settings.burnInDimUntilTap) {
+            "passive"
+        } else {
+            "${burnInSemanticKey(primary)}|${charging.isCharging}"
+        }
         var isBurnInDimmed by remember { mutableStateOf(false) }
         LaunchedEffect(
-            primary?.id,
-            primary?.timestampMillis,
-            charging.batteryPercent,
+            semanticBurnInKey,
             isExpanded,
             burnIn,
+            settings.burnInDimUntilTap,
             isPreviewMode
         ) {
-            isBurnInDimmed = false
-            if (!isExpanded && !isPreviewMode && burnIn != BurnInProtectionLevel.OFF && burnIn.delaySeconds > 0) {
+            if (isExpanded || isPreviewMode || burnIn == BurnInProtectionLevel.OFF) {
+                isBurnInDimmed = false
+            } else if (settings.burnInDimUntilTap) {
+                delay(450L)
+                isBurnInDimmed = true
+            } else if (burnIn.delaySeconds > 0) {
+                isBurnInDimmed = false
                 delay(burnIn.delaySeconds * 1000L)
                 isBurnInDimmed = true
+            } else {
+                isBurnInDimmed = false
             }
         }
         val oledAlpha by animateFloatAsState(
-            targetValue = if (isBurnInDimmed) burnIn.dimmedAlpha else 1.0f,
+            targetValue = if (isBurnInDimmed) settings.effectiveBurnInDimmedAlpha() else 1.0f,
             animationSpec = tween(durationMillis = if (isBurnInDimmed) 1600 else 220),
             label = "oledBurnInAlpha"
         )
@@ -500,12 +511,17 @@ fun IslandOverlayRoot(
                                     }
                                 )
                             }
-                            .pointerInput(isExpanded) {
-                                if (!isExpanded && !isPreviewMode) {
+                            .pointerInput(isExpanded, isPreviewMode) {
+                                if (!isPreviewMode) {
                                     detectVerticalDragGestures(
                                         onDragEnd = {
                                             if (pillSwipeDownAccum > 36f) {
+                                                if (isExpanded) {
+                                                    stateEngine.collapse()
+                                                }
                                                 actionBus.emit(IslandAction.OpenNotificationShade)
+                                            } else if (pillSwipeDownAccum < -36f && isExpanded) {
+                                                stateEngine.collapse()
                                             }
                                             pillSwipeDownAccum = 0f
                                         },
@@ -1280,4 +1296,15 @@ fun iconForActivity(activity: IslandActivity): ImageVector = when (activity) {
     is IslandActivity.PinnedNote -> Icons.Rounded.PushPin
     is IslandActivity.QuickControl -> Icons.Rounded.Tune
     is IslandActivity.Pet -> Icons.Rounded.Pets
+}
+
+internal fun burnInSemanticKey(primary: IslandActivity?): String = when (primary) {
+    null -> "idle"
+    is IslandActivity.Media -> "media|${primary.id}|${primary.title}|${primary.artist}"
+    is IslandActivity.Notification -> "notif|${primary.id}|${primary.title}|${primary.body}"
+    is IslandActivity.Timer -> "timer|${primary.id}"
+    is IslandActivity.Progress -> "progress|${primary.id}|${primary.title}"
+    is IslandActivity.Navigation -> "nav|${primary.id}|${primary.instruction}"
+    is IslandActivity.Charging -> "charging|${primary.id}|${primary.isCharging}"
+    else -> primary.id
 }

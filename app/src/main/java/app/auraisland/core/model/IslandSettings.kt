@@ -104,6 +104,8 @@ data class IslandSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val pureBlackDarkTheme: Boolean = true,
     val burnInProtection: BurnInProtectionLevel = BurnInProtectionLevel.BALANCED,
+    val burnInDimmedOpacityPercent: Int = 72,
+    val burnInDimUntilTap: Boolean = false,
 
     // Inactive paused media auto-hide delay in seconds (0 = Never)
     val pausedMediaDismissSec: Int = 30,
@@ -148,6 +150,13 @@ data class IslandSettings(
     val pinnedNoteText: String = "",
     val pinnedNoteVisible: Boolean = false
 ) {
+    fun effectiveBurnInDimmedAlpha(): Float =
+        if (burnInProtection == BurnInProtectionLevel.OFF) {
+            1.0f
+        } else {
+            burnInDimmedOpacityPercent.coerceIn(10, 90) / 100f
+        }
+
     fun profileFor(mode: DisplayViewMode): ViewProfileConfig =
         viewProfiles[mode] ?: defaultViewProfiles().getValue(mode)
 

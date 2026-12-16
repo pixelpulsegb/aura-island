@@ -1,0 +1,5 @@
+- Fix OLED burn-in protection pulsing during active media/progress ticks
+- Add Dimmed Opacity slider (10%-90%) & "Keep dimmed until tapped" toggle in Look -> OLED Burn-In Protection
+- Fix YouTube & lazy-start media apps not appearing until another music player opens
+- Auto-collapse expanded cards when opening the notification shade + swipe gestures on expanded pill
+- Show up to 2 music app custom action buttons (e.g. Like/Heart, Shuffle, Repeat) on expanded media cards

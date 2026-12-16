@@ -50,17 +50,25 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Straight
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.TurnLeft
 import androidx.compose.material.icons.rounded.TurnRight
 import androidx.compose.material.icons.rounded.UTurnLeft
@@ -98,6 +106,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -118,6 +127,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.auraisland.AuraIslandApp
@@ -130,6 +140,7 @@ import app.auraisland.core.model.AudioRouteOption
 import app.auraisland.core.model.BluetoothDeviceKind
 import app.auraisland.core.model.GestureAction
 import app.auraisland.core.model.IslandActivity
+import app.auraisland.core.model.MediaCustomActionItem
 import app.auraisland.core.model.NavigationTurnType
 import app.auraisland.core.model.QuickControlKind
 import app.auraisland.core.model.RingerModeState
@@ -830,6 +841,18 @@ private fun MediaPopOutContent(
                 overflow = TextOverflow.Ellipsis
             )
         }
+
+        if (media.customActions.size >= 2) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                ExpressiveWaveformBars(color = Color.White.copy(alpha = 0.92f), animate = media.isPlaying)
+            }
+        }
     }
 
     // Animated Material 3 Expressive Wavy Squiggly Seekbar + Timestamps
@@ -877,31 +900,19 @@ private fun MediaPopOutContent(
         }
     }
 
-    // Expressive Transport Controls: Translucent Prev, Solid White Play/Pause Circle, Translucent Next, Open App
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
+    // Expressive Transport Controls: optional custom actions (like/shuffle/repeat) + Prev, Play/Pause, Next, Open App
+    val customActions = media.customActions.take(2)
+    if (customActions.size >= 2) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(if (compactCard) 18.dp else 22.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                color = Color.White.copy(alpha = 0.12f),
-                shape = CircleShape,
-                modifier = Modifier
-                    .size(skipSize)
-                    .clip(CircleShape)
-                    .clickable {
-                        actionBus.emit(IslandAction.PerformHaptic)
-                        actionBus.emit(IslandAction.MediaPrevious(media.packageName))
-                    }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(22.dp))
-                }
+            MediaCustomActionButton(customActions[0], media.packageName, 44.dp, actionBus)
+            MediaTransportIconButton(Icons.Rounded.SkipPrevious, "Previous", 44.dp) {
+                actionBus.emit(IslandAction.PerformHaptic)
+                actionBus.emit(IslandAction.MediaPrevious(media.packageName))
             }
-
             Surface(
                 color = Color.White,
                 shape = CircleShape,
@@ -922,45 +933,166 @@ private fun MediaPopOutContent(
                     )
                 }
             }
+            MediaTransportIconButton(Icons.Rounded.SkipNext, "Next", 44.dp) {
+                actionBus.emit(IslandAction.PerformHaptic)
+                actionBus.emit(IslandAction.MediaNext(media.packageName))
+            }
+            MediaCustomActionButton(customActions[1], media.packageName, 44.dp, actionBus)
+        }
+    } else {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            if (customActions.size == 1) {
+                MediaCustomActionButton(
+                    item = customActions[0],
+                    packageName = media.packageName,
+                    size = 44.dp,
+                    actionBus = actionBus,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                )
+            }
 
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(if (compactCard) 18.dp else 22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MediaTransportIconButton(Icons.Rounded.SkipPrevious, "Previous", skipSize) {
+                    actionBus.emit(IslandAction.PerformHaptic)
+                    actionBus.emit(IslandAction.MediaPrevious(media.packageName))
+                }
+
+                Surface(
+                    color = Color.White,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .size(playSize)
+                        .clip(CircleShape)
+                        .clickable {
+                            actionBus.emit(IslandAction.PerformHaptic)
+                            actionBus.emit(IslandAction.MediaPlayPause(media.packageName))
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (media.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = "Play or Pause",
+                            tint = Color(0xFF141218),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+
+                MediaTransportIconButton(Icons.Rounded.SkipNext, "Next", skipSize) {
+                    actionBus.emit(IslandAction.PerformHaptic)
+                    actionBus.emit(IslandAction.MediaNext(media.packageName))
+                }
+            }
+
+            // Far-right 4-bar waveform button (48dp Android minimum touch target) opens the active music app directly
             Surface(
-                color = Color.White.copy(alpha = 0.12f),
+                color = Color.White.copy(alpha = 0.10f),
                 shape = CircleShape,
                 modifier = Modifier
-                    .size(skipSize)
+                    .align(Alignment.CenterEnd)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable {
+                    .semantics {
+                        contentDescription = "Open music app"
+                        role = Role.Button
+                    }
+                    .clickable(onClickLabel = "Open music app") {
                         actionBus.emit(IslandAction.PerformHaptic)
-                        actionBus.emit(IslandAction.MediaNext(media.packageName))
+                        actionBus.emit(IslandAction.MediaOpenApp(media.packageName))
                     }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(22.dp))
+                    ExpressiveWaveformBars(color = Color.White.copy(alpha = 0.92f), animate = media.isPlaying)
                 }
             }
         }
+    }
+}
 
-        // Far-right 4-bar waveform button (48dp Android minimum touch target) opens the active music app directly
-        Surface(
-            color = Color.White.copy(alpha = 0.10f),
-            shape = CircleShape,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(48.dp)
-                .clip(CircleShape)
-                .semantics {
-                    contentDescription = "Open music app"
-                    role = Role.Button
-                }
-                .clickable(onClickLabel = "Open music app") {
-                    actionBus.emit(IslandAction.PerformHaptic)
-                    actionBus.emit(IslandAction.MediaOpenApp(media.packageName))
-                }
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                ExpressiveWaveformBars(color = Color.White.copy(alpha = 0.92f), animate = media.isPlaying)
+@Composable
+private fun MediaTransportIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    size: Dp,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = Color.White.copy(alpha = 0.12f),
+        shape = CircleShape,
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+private fun MediaCustomActionButton(
+    item: MediaCustomActionItem,
+    packageName: String,
+    size: Dp,
+    actionBus: IslandActionBus,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color.White.copy(alpha = 0.12f),
+        shape = CircleShape,
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .semantics {
+                contentDescription = item.label
+                role = Role.Button
+            }
+            .clickable(onClickLabel = item.label) {
+                actionBus.emit(IslandAction.PerformHaptic)
+                actionBus.emit(IslandAction.MediaCustomAction(item.action, packageName))
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (item.iconBitmap != null) {
+                Image(
+                    bitmap = item.iconBitmap.asImageBitmap(),
+                    contentDescription = item.label,
+                    colorFilter = ColorFilter.tint(Color.White),
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = fallbackIconForMediaCustomAction(item.action, item.label),
+                    contentDescription = item.label,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
+    }
+}
+
+private fun fallbackIconForMediaCustomAction(
+    action: String,
+    label: String
+): androidx.compose.ui.graphics.vector.ImageVector {
+    val key = "$action $label".lowercase()
+    return when {
+        "favorite" in key || "heart" in key || "love" in key -> Icons.Rounded.FavoriteBorder
+        "thumb_up" in key || "thumbs_up" in key || "like" in key -> Icons.Rounded.ThumbUp
+        "thumb_down" in key || "dislike" in key -> Icons.Rounded.ThumbDown
+        "shuffle" in key -> Icons.Rounded.Shuffle
+        "repeat" in key || "loop" in key -> Icons.Rounded.Repeat
+        "replay" in key || "rewind" in key || "back" in key -> Icons.Rounded.Replay10
+        "forward" in key || "skip_10" in key -> Icons.Rounded.Forward10
+        else -> Icons.Rounded.Tune
     }
 }
 

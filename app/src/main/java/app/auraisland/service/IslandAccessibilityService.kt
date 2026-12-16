@@ -24,6 +24,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
@@ -71,6 +72,7 @@ class IslandAccessibilityService : AccessibilityService() {
     private var collapseHideCardJob: Job? = null
     private var userPresentRegistered: Boolean = false
     private var lastForegroundPkg: String = ""
+    private var wasNotificationShadeOpen: Boolean = false
 
     private val userPresentReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -144,9 +146,41 @@ class IslandAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        val app = AuraIslandApp.instance
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            val shadeOpenNow = detectNotificationShadeOpenFromWindows()
+            if (shadeOpenNow &&
+                !wasNotificationShadeOpen &&
+                app.stateEngine.uiState.value.visualState == IslandVisualState.EXPANDED
+            ) {
+                app.stateEngine.collapse()
+            }
+            wasNotificationShadeOpen = shadeOpenNow
+            return
+        }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val pkg = event.packageName?.toString().orEmpty()
-            if (pkg.isBlank() || pkg == packageName || pkg == "com.android.systemui") return
+            if (pkg.isBlank() || pkg == packageName) return
+            if (pkg == "com.android.systemui") {
+                val shadeFromEvent = isSystemUiShadeEvent(event)
+                val shadeOpenNow = shadeFromEvent || detectNotificationShadeOpenFromWindows()
+                if ((shadeFromEvent || (shadeOpenNow && !wasNotificationShadeOpen)) &&
+                    app.stateEngine.uiState.value.visualState == IslandVisualState.EXPANDED
+                ) {
+                    app.stateEngine.collapse()
+                }
+                wasNotificationShadeOpen = shadeOpenNow
+                return
+            }
+
+            val shadeOpenNow = detectNotificationShadeOpenFromWindows()
+            if (shadeOpenNow &&
+                !wasNotificationShadeOpen &&
+                app.stateEngine.uiState.value.visualState == IslandVisualState.EXPANDED
+            ) {
+                app.stateEngine.collapse()
+            }
+            wasNotificationShadeOpen = shadeOpenNow
 
             val isGame = runCatching {
                 val info = packageManager.getApplicationInfo(pkg, 0)
@@ -158,7 +192,7 @@ class IslandAccessibilityService : AccessibilityService() {
             val isFullscreen = !isLauncher && isLandscape && detectFullscreenFromWindows()
             val isLocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
 
-            AuraIslandApp.instance.stateEngine.updateContext { ctx ->
+            app.stateEngine.updateContext { ctx ->
                 ctx.copy(
                     foregroundPackage = pkg,
                     isInGame = isGame,
@@ -171,7 +205,7 @@ class IslandAccessibilityService : AccessibilityService() {
             // Wake pet gently when returning to the Home Screen or switching apps (12s cooldown)
             if (pkg != lastForegroundPkg && !isLocked && !isFullscreen && !isGame) {
                 lastForegroundPkg = pkg
-                AuraIslandApp.instance.petEngine.triggerPlayfulPulse(force = false)
+                app.petEngine.triggerPlayfulPulse(force = false)
             }
         }
     }
@@ -639,9 +673,44 @@ class IslandAccessibilityService : AccessibilityService() {
     private fun detectFullscreenFromWindows(): Boolean {
         val activeWindows = runCatching { windows }.getOrNull() ?: return false
         val hasStatusBar = activeWindows.any {
-            it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM
+            it.type == AccessibilityWindowInfo.TYPE_SYSTEM
         }
         return activeWindows.isNotEmpty() && !hasStatusBar
+    }
+
+    private fun isSystemUiShadeEvent(event: AccessibilityEvent): Boolean {
+        val className = event.className?.toString()?.lowercase().orEmpty()
+        val text = event.text.joinToString(" ") { it?.toString().orEmpty() }.lowercase()
+        val contentDesc = event.contentDescription?.toString()?.lowercase().orEmpty()
+        val combined = "$className $text $contentDesc"
+        if ("volume" in combined || "toast" in combined) return false
+        return "notificationshade" in combined ||
+            "notification shade" in combined ||
+            "quicksettings" in combined ||
+            "quick settings" in combined ||
+            "shade" in combined ||
+            className.endsWith("qspanel") ||
+            className.contains("notificationpanel")
+    }
+
+    private fun detectNotificationShadeOpenFromWindows(): Boolean {
+        val isLocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
+        if (isLocked) return false
+        val screenHeight = windowManager?.currentWindowMetrics?.bounds?.height()
+            ?: resources.displayMetrics.heightPixels
+        if (screenHeight <= 0) return false
+        val activeWindows = runCatching { windows }.getOrNull() ?: return false
+        val bounds = android.graphics.Rect()
+        return activeWindows.any { win ->
+            if (win.type != AccessibilityWindowInfo.TYPE_SYSTEM) return@any false
+            val title = win.title?.toString()?.lowercase().orEmpty()
+            if ("volume" in title || "navigation" in title || "pip" in title) return@any false
+            if ("notification" in title || "shade" in title || "quick settings" in title) {
+                return@any true
+            }
+            win.getBoundsInScreen(bounds)
+            bounds.top <= 24 && bounds.height() >= (screenHeight * 0.45f)
+        }
     }
 
     private class OverlayLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {

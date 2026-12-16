@@ -25,10 +25,12 @@ import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.palette.graphics.Palette
 import app.auraisland.AuraIslandApp
 import app.auraisland.core.engine.IslandAction
 import app.auraisland.core.model.IslandActivity
+import app.auraisland.core.model.MediaCustomActionItem
 import app.auraisland.core.model.NotificationActionItem
 import app.auraisland.integration.NotificationParsers
 import app.auraisland.integration.RawNotificationSnapshot
@@ -52,6 +54,7 @@ class IslandNotificationListenerService : NotificationListenerService() {
     private val mediaControllers = ConcurrentHashMap<String, MediaController>()
     private val mediaCallbacks = ConcurrentHashMap<String, MediaController.Callback>()
     private val accentCache = ConcurrentHashMap<String, Pair<String, Long?>>()
+    private val customActionIconCache = ConcurrentHashMap<String, Bitmap>()
     private val paletteJobs = ConcurrentHashMap<String, Job>()
     private var actionBusJob: Job? = null
 
@@ -115,6 +118,11 @@ class IslandNotificationListenerService : NotificationListenerService() {
                                 )
                             )
                         }
+                    }
+                    is IslandAction.MediaCustomAction -> {
+                        val ctrl = resolveController(action.packageName) ?: return@collect
+                        val match = ctrl.playbackState?.customActions?.firstOrNull { it.action == action.action }
+                        runCatching { ctrl.transportControls.sendCustomAction(action.action, match?.extras) }
                     }
                     is IslandAction.MediaOpenApp -> openMediaApp(action.packageName)
 
@@ -199,11 +207,19 @@ class IslandNotificationListenerService : NotificationListenerService() {
         }
 
         val extras = notification.extras ?: Bundle.EMPTY
-        // Skip media-style / transport notifications — MediaSessionManager already renders the rich Media card!
-        if (notification.category == Notification.CATEGORY_TRANSPORT ||
-            extras.containsKey(Notification.EXTRA_MEDIA_SESSION) ||
-            (sbn.isOngoing && mediaControllers.containsKey(sbn.packageName))
-        ) {
+        // Skip media-style / transport notifications — MediaSessionManager renders the rich Media card,
+        // and lazily started sessions (e.g. YouTube) may appear right when their media notification posts.
+        val isMediaNotification = notification.category == Notification.CATEGORY_TRANSPORT ||
+            extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
+        val hasActiveMediaCard = isPlaybackStateDisplayActive(mediaControllers[sbn.packageName]?.playbackState?.state)
+        if (isMediaNotification) {
+            if (!hasActiveMediaCard) {
+                refreshActiveMediaSessions()
+            }
+            removeByNotificationKey(sbn.key)
+            return
+        }
+        if (sbn.isOngoing && hasActiveMediaCard) {
             removeByNotificationKey(sbn.key)
             return
         }
@@ -342,18 +358,35 @@ class IslandNotificationListenerService : NotificationListenerService() {
         AuraIslandApp.instance.stateEngine.collapse()
     }
 
-    private fun loadAppIconBitmap(pkg: String): Bitmap? = runCatching {
-        val drawable: Drawable = packageManager.getApplicationIcon(pkg)
+    private fun drawableToBitmap(drawable: Drawable, size: Int = 96): Bitmap? = runCatching {
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             return@runCatching drawable.bitmap
         }
-        val size = 96
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         drawable.setBounds(0, 0, size, size)
         drawable.draw(canvas)
         bmp
     }.getOrNull()
+
+    private fun loadAppIconBitmap(pkg: String): Bitmap? = runCatching {
+        drawableToBitmap(packageManager.getApplicationIcon(pkg), size = 96)
+    }.getOrNull()
+
+    private fun loadCustomActionIcon(pkg: String, iconResId: Int): Bitmap? {
+        if (iconResId == 0) return null
+        val cacheKey = "$pkg:$iconResId"
+        customActionIconCache[cacheKey]?.let { return it }
+        val loaded = runCatching {
+            val appRes = packageManager.getResourcesForApplication(pkg)
+            val drawable = ResourcesCompat.getDrawable(appRes, iconResId, null) ?: return@runCatching null
+            drawableToBitmap(drawable, size = 64)
+        }.getOrNull()
+        if (loaded != null) {
+            customActionIconCache[cacheKey] = loaded
+        }
+        return loaded
+    }
 
     private fun removeByNotificationKey(key: String) {
         liveNotifications.remove(key)
@@ -423,20 +456,30 @@ class IslandNotificationListenerService : NotificationListenerService() {
         if (packageName.isNotBlank()) {
             mediaControllers[packageName]?.let { return it }
         }
-        return mediaControllers.values.firstOrNull {
-            it.playbackState?.state == PlaybackState.STATE_PLAYING
-        } ?: mediaControllers.values.firstOrNull()
+        return mediaControllers.values.maxByOrNull {
+            playbackStatePriority(it.playbackState?.state)
+        }
+    }
+
+    private fun refreshActiveMediaSessions() {
+        val component = ComponentName(this, IslandNotificationListenerService::class.java)
+        runCatching {
+            val controllers = mediaSessionManager?.getActiveSessions(component).orEmpty()
+            syncMediaControllers(controllers)
+        }
     }
 
     private fun syncMediaControllers(controllers: List<MediaController>) {
+        // Track EVERY active controller (even STATE_NONE / CONNECTING — e.g. YouTube before hitting Play)
+        // so its MediaController.Callback fires immediately as soon as playback starts.
         val activeByPkg = linkedMapOf<String, MediaController>()
         controllers.forEach { ctrl ->
-            val st = ctrl.playbackState?.state
-            val relevant = st == PlaybackState.STATE_PLAYING ||
-                st == PlaybackState.STATE_PAUSED ||
-                st == PlaybackState.STATE_BUFFERING
-            if (relevant && !activeByPkg.containsKey(ctrl.packageName)) {
-                activeByPkg[ctrl.packageName] = ctrl
+            val pkg = ctrl.packageName
+            val existing = activeByPkg[pkg]
+            if (existing == null ||
+                playbackStatePriority(ctrl.playbackState?.state) > playbackStatePriority(existing.playbackState?.state)
+            ) {
+                activeByPkg[pkg] = ctrl
             }
         }
 
@@ -531,6 +574,15 @@ class IslandNotificationListenerService : NotificationListenerService() {
         val updateElapsedMs = state?.lastPositionUpdateTime
             ?.takeIf { it > 0L }
             ?: SystemClock.elapsedRealtime()
+        val customActions = state?.customActions.orEmpty()
+            .take(2)
+            .map { custom ->
+                MediaCustomActionItem(
+                    action = custom.action,
+                    label = custom.name?.toString().orEmpty().ifBlank { custom.action },
+                    iconBitmap = loadCustomActionIcon(controller.packageName, custom.icon)
+                )
+            }
 
         engine.upsertActivity(
             IslandActivity.Media(
@@ -544,6 +596,7 @@ class IslandNotificationListenerService : NotificationListenerService() {
                 playbackSpeed = playbackSpeed,
                 positionUpdateElapsedMs = updateElapsedMs,
                 albumArt = art,
+                customActions = customActions,
                 accentColorArgb = accentColor
             )
         )
@@ -665,6 +718,7 @@ class IslandNotificationListenerService : NotificationListenerService() {
         paletteJobs.values.forEach { it.cancel() }
         paletteJobs.clear()
         accentCache.clear()
+        customActionIconCache.clear()
         runCatching { mediaSessionManager?.removeOnActiveSessionsChangedListener(activeSessionsListener) }
     }
 
@@ -672,6 +726,19 @@ class IslandNotificationListenerService : NotificationListenerService() {
         @Volatile
         var isConnected: Boolean = false
             private set
+
+        internal fun playbackStatePriority(state: Int?): Int = when (state) {
+            PlaybackState.STATE_PLAYING -> 4
+            PlaybackState.STATE_BUFFERING -> 3
+            PlaybackState.STATE_PAUSED -> 2
+            PlaybackState.STATE_CONNECTING -> 1
+            else -> 0
+        }
+
+        internal fun isPlaybackStateDisplayActive(state: Int?): Boolean =
+            state == PlaybackState.STATE_PLAYING ||
+                state == PlaybackState.STATE_BUFFERING ||
+                state == PlaybackState.STATE_PAUSED
 
         internal fun shouldEvictPausedMediaOnNotificationRemoved(
             isMediaNotification: Boolean,

@@ -2126,7 +2126,17 @@ fun CutoutTunerTab(
                                     selected = selected,
                                     role = Role.RadioButton,
                                     onClick = {
-                                        onUpdateSettings { it.copy(burnInProtection = level) }
+                                        onUpdateSettings { current ->
+                                            val nextOpacity = if (level == BurnInProtectionLevel.OFF) {
+                                                current.burnInDimmedOpacityPercent
+                                            } else {
+                                                (level.dimmedAlpha * 100f).toInt().coerceIn(10, 90)
+                                            }
+                                            current.copy(
+                                                burnInProtection = level,
+                                                burnInDimmedOpacityPercent = nextOpacity
+                                            )
+                                        }
                                     }
                                 )
                                 .padding(12.dp),
@@ -2141,6 +2151,49 @@ fun CutoutTunerTab(
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
                         }
+                    }
+                    if (settings.burnInProtection != BurnInProtectionLevel.OFF) {
+                        Spacer(Modifier.height(6.dp))
+                        val opacityPct = settings.burnInDimmedOpacityPercent.coerceIn(10, 90)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Dimmed Opacity", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "$opacityPct%",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            "Lower values make the dimmed island barely noticeable while still showing something is active.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = opacityPct.toFloat(),
+                            onValueChange = { next ->
+                                val pct = (next.toInt() / 5 * 5).coerceIn(10, 90)
+                                onUpdateSettings { it.copy(burnInDimmedOpacityPercent = pct) }
+                            },
+                            valueRange = 10f..90f,
+                            steps = 15
+                        )
+                        ToggleRow(
+                            title = "Keep dimmed until tapped",
+                            checked = settings.burnInDimUntilTap,
+                            onCheckedChange = { enabled ->
+                                onUpdateSettings { it.copy(burnInDimUntilTap = enabled) }
+                            }
+                        )
+                        Text(
+                            "Stay dimmed during background playback or track changes and brighten only when you tap the island.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
