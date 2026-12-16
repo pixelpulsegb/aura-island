@@ -1,0 +1,3 @@
+- Fix expanded island cards staying open when pulling down the notification shade on Android 14-17 / GrapheneOS (works without extra permissions or English-only labels)
+- Auto-collapse expanded island cards when swiping up to Recents / App Drawer or switching apps
+- Support swiping up or down on the dimmed card backdrop to collapse (or pull down the shade)

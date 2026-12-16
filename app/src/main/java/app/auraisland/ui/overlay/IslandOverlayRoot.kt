@@ -404,6 +404,7 @@ fun IslandOverlayRoot(
             label = "islandScrimAlpha"
         )
 
+        var scrimDragY by remember { mutableFloatStateOf(0f) }
         val rootModifier = when {
             layerMode == OverlayLayerMode.CARDS_ONLY -> {
                 Modifier
@@ -411,13 +412,33 @@ fun IslandOverlayRoot(
                     .background(Color.Black.copy(alpha = scrimAlpha))
                     .then(
                         if (isExpanded) {
-                            Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                actionBus.emit(IslandAction.PerformHaptic)
-                                stateEngine.collapse()
-                            }
+                            Modifier
+                                .pointerInput(isExpanded) {
+                                    detectVerticalDragGestures(
+                                        onDragCancel = { scrimDragY = 0f },
+                                        onDragEnd = {
+                                            if (scrimDragY > 48f) {
+                                                actionBus.emit(IslandAction.PerformHaptic)
+                                                stateEngine.collapse()
+                                                actionBus.emit(IslandAction.OpenNotificationShade)
+                                            } else if (scrimDragY < -48f) {
+                                                actionBus.emit(IslandAction.PerformHaptic)
+                                                stateEngine.collapse()
+                                            }
+                                            scrimDragY = 0f
+                                        },
+                                        onVerticalDrag = { _, dragAmount ->
+                                            scrimDragY += dragAmount
+                                        }
+                                    )
+                                }
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    actionBus.emit(IslandAction.PerformHaptic)
+                                    stateEngine.collapse()
+                                }
                         } else {
                             Modifier
                         }

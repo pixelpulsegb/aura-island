@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
@@ -73,6 +74,8 @@ class IslandAccessibilityService : AccessibilityService() {
     private var userPresentRegistered: Boolean = false
     private var lastForegroundPkg: String = ""
     private var wasNotificationShadeOpen: Boolean = false
+    private var wasExpandedForAutoDismiss: Boolean = false
+    private var lastExpandedAtElapsedMs: Long = 0L
 
     private val userPresentReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -160,27 +163,30 @@ class IslandAccessibilityService : AccessibilityService() {
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val pkg = event.packageName?.toString().orEmpty()
-            if (pkg.isBlank() || pkg == packageName) return
-            if (pkg == "com.android.systemui") {
-                val shadeFromEvent = isSystemUiShadeEvent(event)
-                val shadeOpenNow = shadeFromEvent || detectNotificationShadeOpenFromWindows()
-                if ((shadeFromEvent || (shadeOpenNow && !wasNotificationShadeOpen)) &&
-                    app.stateEngine.uiState.value.visualState == IslandVisualState.EXPANDED
-                ) {
-                    app.stateEngine.collapse()
-                }
-                wasNotificationShadeOpen = shadeOpenNow
-                return
-            }
+            val ui = app.stateEngine.uiState.value
+            val isExpanded = ui.visualState == IslandVisualState.EXPANDED
+            val elapsedSinceExpand = SystemClock.elapsedRealtime() - lastExpandedAtElapsedMs
+            val className = event.className?.toString().orEmpty()
+            val eventText = event.text.joinToString(" ") { it?.toString().orEmpty() }
+            val contentDesc = event.contentDescription?.toString().orEmpty()
 
-            val shadeOpenNow = detectNotificationShadeOpenFromWindows()
-            if (shadeOpenNow &&
-                !wasNotificationShadeOpen &&
-                app.stateEngine.uiState.value.visualState == IslandVisualState.EXPANDED
+            if (shouldAutoCollapseOnWindowStateChange(
+                    packageName = pkg,
+                    className = className,
+                    eventText = eventText,
+                    contentDesc = contentDesc,
+                    ownPackage = packageName,
+                    isExpanded = isExpanded,
+                    isQuickReplyFocused = ui.isQuickReplyFocused,
+                    elapsedSinceExpandMs = elapsedSinceExpand
+                )
             ) {
                 app.stateEngine.collapse()
             }
-            wasNotificationShadeOpen = shadeOpenNow
+
+            if (pkg.isBlank() || pkg == packageName || pkg == "com.android.systemui") {
+                return
+            }
 
             val isGame = runCatching {
                 val info = packageManager.getApplicationInfo(pkg, 0)
@@ -374,6 +380,10 @@ class IslandAccessibilityService : AccessibilityService() {
             }.collect { (uiState, petState) ->
                 val isHidden = uiState.visualState == IslandVisualState.HIDDEN
                 val isExpanded = uiState.visualState == IslandVisualState.EXPANDED
+                if (isExpanded && !wasExpandedForAutoDismiss) {
+                    lastExpandedAtElapsedMs = SystemClock.elapsedRealtime()
+                }
+                wasExpandedForAutoDismiss = isExpanded
                 val needsFocus = isExpanded && uiState.isQuickReplyFocused
                 val profile = uiState.activeProfile
                 val density = resources.displayMetrics.density
@@ -678,21 +688,6 @@ class IslandAccessibilityService : AccessibilityService() {
         return activeWindows.isNotEmpty() && !hasStatusBar
     }
 
-    private fun isSystemUiShadeEvent(event: AccessibilityEvent): Boolean {
-        val className = event.className?.toString()?.lowercase().orEmpty()
-        val text = event.text.joinToString(" ") { it?.toString().orEmpty() }.lowercase()
-        val contentDesc = event.contentDescription?.toString()?.lowercase().orEmpty()
-        val combined = "$className $text $contentDesc"
-        if ("volume" in combined || "toast" in combined) return false
-        return "notificationshade" in combined ||
-            "notification shade" in combined ||
-            "quicksettings" in combined ||
-            "quick settings" in combined ||
-            "shade" in combined ||
-            className.endsWith("qspanel") ||
-            className.contains("notificationpanel")
-    }
-
     private fun detectNotificationShadeOpenFromWindows(): Boolean {
         val isLocked = (getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
         if (isLocked) return false
@@ -710,6 +705,33 @@ class IslandAccessibilityService : AccessibilityService() {
             }
             win.getBoundsInScreen(bounds)
             bounds.top <= 24 && bounds.height() >= (screenHeight * 0.45f)
+        }
+    }
+
+    companion object {
+        internal fun shouldAutoCollapseOnWindowStateChange(
+            packageName: String,
+            className: String,
+            eventText: String,
+            contentDesc: String,
+            ownPackage: String,
+            isExpanded: Boolean,
+            isQuickReplyFocused: Boolean,
+            elapsedSinceExpandMs: Long
+        ): Boolean {
+            if (!isExpanded || elapsedSinceExpandMs < 250L) return false
+            if (packageName.isBlank() || packageName == ownPackage) return false
+            val pkgLower = packageName.lowercase()
+            val combined = "$className $eventText $contentDesc".lowercase()
+            if ("toast" in combined || "snackbar" in combined) return false
+            val isIme = "inputmethod" in pkgLower || "keyboard" in pkgLower || "gboard" in pkgLower || "ime" in combined
+            if (isIme) return false
+            if (packageName == "com.android.systemui") {
+                if ("volume" in combined || "biometric" in combined) return false
+                return true
+            }
+            if (isQuickReplyFocused) return false
+            return true
         }
     }
 

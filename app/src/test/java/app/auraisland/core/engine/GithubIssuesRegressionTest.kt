@@ -5,6 +5,7 @@ import app.auraisland.core.model.BurnInProtectionLevel
 import app.auraisland.core.model.IslandActivity
 import app.auraisland.core.model.IslandSettings
 import app.auraisland.core.model.ProgressCategory
+import app.auraisland.service.IslandAccessibilityService
 import app.auraisland.service.IslandNotificationListenerService
 import app.auraisland.ui.overlay.burnInSemanticKey
 import org.junit.Assert.assertEquals
@@ -104,5 +105,81 @@ class GithubIssuesRegressionTest {
         assertFalse(IslandNotificationListenerService.isPlaybackStateDisplayActive(PlaybackState.STATE_NONE))
         assertFalse(IslandNotificationListenerService.isPlaybackStateDisplayActive(PlaybackState.STATE_STOPPED))
         assertFalse(IslandNotificationListenerService.isPlaybackStateDisplayActive(null))
+    }
+
+    @Test
+    fun autoCollapseTriggersOnGenericSystemUiShadeAndAppSwitch() {
+        assertTrue(
+            IslandAccessibilityService.shouldAutoCollapseOnWindowStateChange(
+                packageName = "com.android.systemui",
+                className = "android.widget.FrameLayout",
+                eventText = "",
+                contentDesc = "",
+                ownPackage = "app.auraisland",
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 400L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnWindowStateChange(
+                packageName = "com.android.systemui",
+                className = "com.android.systemui.volume.VolumeDialogImpl",
+                eventText = "",
+                contentDesc = "Volume",
+                ownPackage = "app.auraisland",
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 400L
+            )
+        )
+        assertTrue(
+            IslandAccessibilityService.shouldAutoCollapseOnWindowStateChange(
+                packageName = "com.android.launcher3",
+                className = "com.android.launcher3.uioverlays.QuickstepLauncher",
+                eventText = "",
+                contentDesc = "",
+                ownPackage = "app.auraisland",
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 400L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnWindowStateChange(
+                packageName = "app.auraisland",
+                className = "app.auraisland.MainActivity",
+                eventText = "",
+                contentDesc = "",
+                ownPackage = "app.auraisland",
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 400L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnWindowStateChange(
+                packageName = "com.android.systemui",
+                className = "android.widget.FrameLayout",
+                eventText = "",
+                contentDesc = "",
+                ownPackage = "app.auraisland",
+                isExpanded = true,
+                isQuickReplyFocused = false,
+                elapsedSinceExpandMs = 100L
+            )
+        )
+        assertFalse(
+            IslandAccessibilityService.shouldAutoCollapseOnWindowStateChange(
+                packageName = "com.google.android.inputmethod.latin",
+                className = "android.inputmethodservice.SoftInputWindow",
+                eventText = "",
+                contentDesc = "",
+                ownPackage = "app.auraisland",
+                isExpanded = true,
+                isQuickReplyFocused = true,
+                elapsedSinceExpandMs = 500L
+            )
+        )
     }
 }
