@@ -386,77 +386,85 @@ fun FloatingPopOutCard(
         Modifier
     }
 
-    Surface(
+    val showCardPet = hostPetOnCard &&
+        petState.enabled &&
+        activity !is IslandActivity.Pet &&
+        activity !is IslandActivity.Media &&
+        activity !is IslandActivity.Charging
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .then(swipeModifier)
-            .shadow(18.dp, PopOutCardShape, ambientColor = accentColor.copy(alpha = 0.25f))
-            .clip(PopOutCardShape)
-            .border(1.dp, Color.White.copy(alpha = 0.16f), PopOutCardShape),
-        color = Color(0xFF100E14),
-        shape = PopOutCardShape
     ) {
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(backdropBrush)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .padding(top = if (showCardPet) 18.dp else 0.dp)
+                .shadow(18.dp, PopOutCardShape, ambientColor = accentColor.copy(alpha = 0.25f))
+                .clip(PopOutCardShape)
+                .border(1.dp, Color.White.copy(alpha = 0.16f), PopOutCardShape),
+            color = Color(0xFF100E14),
+            shape = PopOutCardShape
         ) {
-            // Subtle pixel pet leaping smoothly onto ONLY the topmost non-Pet card (single pet on screen!)
-            if (hostPetOnCard &&
-                petState.enabled &&
-                activity !is IslandActivity.Pet &&
-                activity !is IslandActivity.Media &&
-                activity !is IslandActivity.Charging
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(backdropBrush)
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
             ) {
-                val cardPetLeap = remember(activity.id) { Animatable(0f) }
-                LaunchedEffect(activity.id) {
-                    cardPetLeap.snapTo(0f)
-                    cardPetLeap.animateTo(1f, animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing))
-                }
-                Canvas(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(end = 2.dp)
-                        .size(width = 34.dp, height = 26.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    val u = cardPetLeap.value.coerceIn(0f, 1f)
-                    val px = 1.65.dp.toPx()
-                    val yOffset = (1f - u) * 20.dp.toPx()
-                    with(PixelPetSprites) {
-                        drawPixelPet(
-                            species = petState.activeSpecies,
-                            accessory = petState.equippedAccessory,
-                            centerX = size.width / 2f,
-                            bottomY = size.height - 2.dp.toPx() - yOffset,
-                            pixelSize = px,
-                            walkStep = 0,
-                            sleeping = false,
-                            flipX = true,
-                            alpha = u,
-                            visualStyle = petState.visualStyle
-                        )
+                    when (activity) {
+                        is IslandActivity.Media -> MediaPopOutContent(activity, accentColor, actionBus, petState = petState)
+                        is IslandActivity.Notification -> NotificationExpandedCard(activity, accentColor, stateEngine, actionBus)
+                        is IslandActivity.Timer -> TimerExpandedCard(activity, accentColor, stateEngine, actionBus)
+                        is IslandActivity.Navigation -> NavigationExpandedCard(activity, accentColor, actionBus)
+                        is IslandActivity.Bluetooth -> BluetoothExpandedCard(activity, accentColor, actionBus)
+                        is IslandActivity.Progress -> ProgressExpandedCard(activity, accentColor, stateEngine, actionBus)
+                        is IslandActivity.Flashlight -> FlashlightExpandedCard(activity, accentColor, actionBus)
+                        is IslandActivity.Recorder -> RecorderExpandedCard(activity, accentColor, actionBus)
+                        is IslandActivity.CustomCard -> CustomExpandedCard(activity, accentColor, stateEngine, actionBus)
+                        is IslandActivity.PinnedNote -> PinnedNoteExpandedCard(activity, accentColor, stateEngine)
+                        is IslandActivity.QuickControl -> QuickControlExpandedCard(activity, accentColor, actionBus)
+                        is IslandActivity.Pet -> ExpandedPetCard(activity, petEngine, stateEngine, actionBus)
+                        is IslandActivity.Charging -> Unit
                     }
                 }
             }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+        }
+
+        // Perched pixel pet resting on the card's outer top border so it never overlaps Close / Open icons
+        if (showCardPet) {
+            val cardPetLeap = remember(activity.id) { Animatable(0f) }
+            LaunchedEffect(activity.id) {
+                cardPetLeap.snapTo(0f)
+                cardPetLeap.animateTo(1f, animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing))
+            }
+            Canvas(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 36.dp)
+                    .size(width = 36.dp, height = 24.dp)
             ) {
-                when (activity) {
-                    is IslandActivity.Media -> MediaPopOutContent(activity, accentColor, actionBus, petState = petState)
-                    is IslandActivity.Notification -> NotificationExpandedCard(activity, accentColor, stateEngine, actionBus)
-                    is IslandActivity.Timer -> TimerExpandedCard(activity, accentColor, stateEngine, actionBus)
-                    is IslandActivity.Navigation -> NavigationExpandedCard(activity, accentColor, actionBus)
-                    is IslandActivity.Bluetooth -> BluetoothExpandedCard(activity, accentColor, actionBus)
-                    is IslandActivity.Progress -> ProgressExpandedCard(activity, accentColor, stateEngine, actionBus)
-                    is IslandActivity.Flashlight -> FlashlightExpandedCard(activity, accentColor, actionBus)
-                    is IslandActivity.Recorder -> RecorderExpandedCard(activity, accentColor, actionBus)
-                    is IslandActivity.CustomCard -> CustomExpandedCard(activity, accentColor, stateEngine, actionBus)
-                    is IslandActivity.PinnedNote -> PinnedNoteExpandedCard(activity, accentColor, stateEngine)
-                    is IslandActivity.QuickControl -> QuickControlExpandedCard(activity, accentColor, actionBus)
-                    is IslandActivity.Pet -> ExpandedPetCard(activity, petEngine, stateEngine, actionBus)
-                    is IslandActivity.Charging -> Unit
+                val u = cardPetLeap.value.coerceIn(0f, 1f)
+                val px = 1.65.dp.toPx()
+                val yOffset = (1f - u) * 20.dp.toPx()
+                with(PixelPetSprites) {
+                    drawPixelPet(
+                        species = petState.activeSpecies,
+                        accessory = petState.equippedAccessory,
+                        centerX = size.width / 2f,
+                        bottomY = size.height - 2.dp.toPx() - yOffset,
+                        pixelSize = px,
+                        walkStep = 0,
+                        sleeping = false,
+                        flipX = true,
+                        alpha = u,
+                        visualStyle = petState.visualStyle
+                    )
                 }
             }
         }
@@ -1271,9 +1279,10 @@ private fun NotificationExpandedCard(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -1293,30 +1302,88 @@ private fun NotificationExpandedCard(
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            IconButton(
-                onClick = { actionBus.emit(IslandAction.NotificationOpen(notif.notificationKey)) },
-                modifier = Modifier.size(48.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Surface(
+                color = Color.White.copy(alpha = 0.18f),
+                shape = CircleShape,
+                modifier = Modifier
+                    .heightIn(min = 36.dp)
+                    .clip(CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                    .semantics {
+                        contentDescription = "Open ${notif.appName}"
+                        role = Role.Button
+                    }
+                    .clickable(onClickLabel = "Open ${notif.appName}") {
+                        actionBus.emit(IslandAction.PerformHaptic)
+                        actionBus.emit(IslandAction.NotificationOpen(notif.notificationKey))
+                    }
             ) {
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Open", tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(18.dp))
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Open",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
             IconButton(
                 onClick = {
+                    actionBus.emit(IslandAction.PerformHaptic)
                     actionBus.emit(IslandAction.NotificationDismiss(notif.notificationKey))
                     stateEngine.removeActivity(notif.id)
                 },
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(44.dp)
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = Color.White.copy(alpha = 0.90f), modifier = Modifier.size(18.dp))
+                Surface(
+                    color = Color.White.copy(alpha = 0.10f),
+                    shape = CircleShape,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss",
+                            tint = Color.White.copy(alpha = 0.90f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = "Open ${notif.appName}") {
+                actionBus.emit(IslandAction.PerformHaptic)
+                actionBus.emit(IslandAction.NotificationOpen(notif.notificationKey))
+            }
+            .padding(vertical = 2.dp)
+    ) {
         Text(
             text = notif.title,
             color = Color.White,
