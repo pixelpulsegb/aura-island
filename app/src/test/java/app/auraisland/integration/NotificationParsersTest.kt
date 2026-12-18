@@ -242,6 +242,79 @@ class NotificationParsersTest {
         )
     }
 
+    @Test
+    fun upcomingAlarmParsesAsNotificationInsteadOfStopwatch() {
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|10|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Upcoming alarm",
+                text = "Thu 15:00",
+                category = "alarm",
+                isOngoing = false,
+                usesChronometer = false,
+                chronometerCountDown = false,
+                actions = listOf(app.auraisland.core.model.NotificationActionItem(0, "Dismiss"))
+            )
+        )
+        assertTrue(result is IslandActivity.Notification)
+        val notif = result as IslandActivity.Notification
+        assertEquals("Upcoming alarm", notif.title)
+        assertEquals("Thu 15:00", notif.body)
+        assertEquals(1, notif.actions.size)
+        assertEquals("Dismiss", notif.actions[0].title)
+    }
+
+    @Test
+    fun ringingCustomLabeledAlarmWithSnoozeDismissParsesAsNotification() {
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|11|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Morning",
+                text = "Thu 13:00",
+                category = null,
+                isOngoing = true,
+                usesChronometer = false,
+                chronometerCountDown = false,
+                actions = listOf(
+                    app.auraisland.core.model.NotificationActionItem(0, "Snooze"),
+                    app.auraisland.core.model.NotificationActionItem(1, "Dismiss")
+                )
+            )
+        )
+        assertTrue(result is IslandActivity.Notification)
+        val notif = result as IslandActivity.Notification
+        assertEquals("Morning", notif.title)
+        assertEquals("Thu 13:00", notif.body)
+        assertEquals(listOf("Snooze", "Dismiss"), notif.actions.map { it.title })
+    }
+
+    @Test
+    fun snoozedAlarmParsesAsNotificationInsteadOfStopwatch() {
+        val result = NotificationParsers.parse(
+            baseSnapshot(
+                key = "0|com.google.android.deskclock|12|null|1000",
+                packageName = "com.google.android.deskclock",
+                appName = "Clock",
+                title = "Snoozing alarm",
+                text = "Until 13:10",
+                category = "alarm",
+                isOngoing = true,
+                usesChronometer = false,
+                chronometerCountDown = false,
+                actions = listOf(app.auraisland.core.model.NotificationActionItem(0, "Dismiss"))
+            )
+        )
+        assertTrue(result is IslandActivity.Notification)
+        val notif = result as IslandActivity.Notification
+        assertEquals("Snoozing alarm", notif.title)
+        assertEquals("Until 13:10", notif.body)
+        assertEquals(listOf("Dismiss"), notif.actions.map { it.title })
+    }
+
     private fun baseSnapshot(
         key: String = "0|pkg|1|null|1000",
         packageName: String = "com.example.app",

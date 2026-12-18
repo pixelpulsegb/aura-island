@@ -89,21 +89,33 @@ object NotificationParsers {
             )
         }
 
-        // 4. Clock / Timer / Stopwatch
-        if (pkg in clockPackages || snapshot.category == "alarm" ||
-            (snapshot.usesChronometer && snapshot.isOngoing && ("timer" in combined || "stopwatch" in combined)) ||
-            snapshot.chronometerBaseWallMillis != null
-        ) {
-            val allTexts = buildList {
-                if (snapshot.title.isNotBlank()) add(snapshot.title)
-                if (snapshot.text.isNotBlank()) add(snapshot.text)
-                if (snapshot.subText.isNotBlank()) add(snapshot.subText)
-                addAll(snapshot.remoteViewsTexts)
-            }
-            val clockCombined = allTexts.joinToString(" ").lowercase()
-            val actionTitles = snapshot.actions.map { it.title.lowercase() }
-            val hasResumeAction = actionTitles.any { "resume" in it || "start" in it }
-            val hasPauseOrStopAction = actionTitles.any { "pause" in it || "stop" in it }
+        // 4. Clock / Timer / Stopwatch (explicitly exclude alarm clock notifications so they render as Notifications with time + Snooze/Dismiss)
+        val allTexts = buildList {
+            if (snapshot.title.isNotBlank()) add(snapshot.title)
+            if (snapshot.text.isNotBlank()) add(snapshot.text)
+            if (snapshot.subText.isNotBlank()) add(snapshot.subText)
+            addAll(snapshot.remoteViewsTexts)
+        }
+        val clockCombined = allTexts.joinToString(" ").lowercase()
+        val actionTitles = snapshot.actions.map { it.title.lowercase() }
+        val hasResumeAction = actionTitles.any { "resume" in it || "start" in it }
+        val hasPauseOrStopAction = actionTitles.any { "pause" in it || "stop" in it }
+
+        val isExplicitAlarm = !snapshot.usesChronometer &&
+            snapshot.chronometerBaseWallMillis == null &&
+            "timer" !in clockCombined &&
+            "stopwatch" !in clockCombined &&
+            (snapshot.category == "alarm" ||
+                "alarm" in clockCombined ||
+                (pkg in clockPackages && actionTitles.any { "snooze" in it || "dismiss" in it }))
+
+        val looksLikeClockTimerOrStopwatch = !isExplicitAlarm && (
+            snapshot.chronometerBaseWallMillis != null ||
+                (snapshot.usesChronometer && (pkg in clockPackages || (snapshot.isOngoing && ("timer" in clockCombined || "stopwatch" in clockCombined)))) ||
+                (pkg in clockPackages && ("timer" in clockCombined || "stopwatch" in clockCombined || hasPauseOrStopAction || hasResumeAction))
+            )
+
+        if (looksLikeClockTimerOrStopwatch) {
             val isPaused = "paused" in clockCombined || (hasResumeAction && !hasPauseOrStopAction)
 
             val isStopwatch = when {
@@ -203,7 +215,14 @@ object NotificationParsers {
         }
 
         // 7. Standard or Messaging Notification (with inline actions + Quick Reply!)
-        if (snapshot.title.isBlank() && snapshot.text.isBlank()) return null
+        val bodyText = snapshot.text.ifBlank {
+            snapshot.subText.ifBlank {
+                snapshot.remoteViewsTexts
+                    .firstOrNull { it.isNotBlank() && !it.equals(snapshot.title, ignoreCase = true) }
+                    .orEmpty()
+            }
+        }
+        if (snapshot.title.isBlank() && bodyText.isBlank()) return null
 
         return IslandActivity.Notification(
             id = "notif_${snapshot.key}",
@@ -211,7 +230,7 @@ object NotificationParsers {
             packageName = pkg,
             appName = snapshot.appName,
             title = snapshot.title.ifBlank { snapshot.appName },
-            body = snapshot.text,
+            body = bodyText,
             canReply = snapshot.canReply,
             replyHint = snapshot.replyHint,
             actions = snapshot.actions,

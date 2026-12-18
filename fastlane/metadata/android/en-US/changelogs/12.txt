@@ -1,0 +1,2 @@
+- Fix alarm notifications (upcoming, ringing, and snoozed alarms) being misclassified as stopwatches counting up from the alarm's clock time (#9)
+- Alarm cards now display their actual scheduled time with working Snooze and Dismiss actions, while real countdown timers and stopwatches continue to count accurately
